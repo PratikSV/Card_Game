@@ -16,6 +16,7 @@
     "express-rate-limit": "latest",
     "helmet": "latest",
     "jsonwebtoken": "latest",
+    "mongodb": "^7.10.1",
     "mongoose": "latest",
     "zod": "latest"
   }
