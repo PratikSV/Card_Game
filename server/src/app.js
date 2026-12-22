@@ -16,9 +16,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const CANDIDATE_DISTS = [
-  path.resolve(__dirname, '../../client/dist'),
-  path.resolve(process.cwd(), '../client/dist'),
-  path.resolve(process.cwd(), 'client/dist'),
+  ...new Set([
+    path.resolve(__dirname, '../../client/dist'),
+    path.resolve(process.cwd(), '../client/dist'),
+    path.resolve(process.cwd(), 'client/dist'),
+  ]),
 ];
 const CLIENT_DIST = CANDIDATE_DISTS.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) || CANDIDATE_DISTS[0];
 const HAS_CLIENT_BUILD = fs.existsSync(path.join(CLIENT_DIST, 'index.html'));
