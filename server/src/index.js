@@ -2,6 +2,7 @@ import 'dotenv/config';
 import http from 'http';
 import { Server } from 'socket.io';
 import { connectDB } from './config/db.js';
+import { getCorsOptions } from './config/cors.js';
 import { createApp } from './app.js';
 import { attachRoomSocket } from './socket/roomSocket.js';
 
@@ -18,15 +19,8 @@ async function start() {
   const app = createApp();
   const server = http.createServer(app);
 
-  const allowedOrigins = process.env.CLIENT_ORIGIN
-    ? process.env.CLIENT_ORIGIN.split(',').map((o) => o.trim())
-    : true;
-
   const io = new Server(server, {
-    cors: {
-      origin: allowedOrigins,
-      credentials: true,
-    },
+    cors: getCorsOptions(),
   });
 
   attachRoomSocket(io);

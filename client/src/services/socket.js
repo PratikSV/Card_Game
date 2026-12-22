@@ -1,16 +1,30 @@
 import { io } from 'socket.io-client';
 import { getStoredToken } from './api.js';
 
-const rawSocketUrl = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-const isProdHost =
-  typeof window !== 'undefined' &&
-  window.location.hostname !== 'localhost' &&
-  window.location.hostname !== '127.0.0.1';
-const SOCKET_URL =
-  isProdHost && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawSocketUrl)
-    ? undefined
-    : rawSocketUrl || undefined;
+const isBrowser = typeof window !== 'undefined';
+const isLocalHostname = (hostname) =>
+  hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1';
 
+function resolveSocketUrl() {
+  const value = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!value) return undefined;
+
+  if (isBrowser) {
+    if (!isLocalHostname(window.location.hostname)) {
+      try {
+        const parsed = new URL(value, window.location.origin);
+        if (isLocalHostname(parsed.hostname)) return undefined;
+        if (parsed.origin === window.location.origin) return undefined;
+      } catch {
+        // Relative value — fall through.
+      }
+    }
+  }
+
+  return value.replace(/\/api$/i, '') || undefined;
+}
+
+const SOCKET_URL = resolveSocketUrl();
 let socketInstance = null;
 
 export function getRoomSocket() {
@@ -25,8 +39,11 @@ export function getRoomSocket() {
     return socketInstance;
   }
 
+  // In production SOCKET_URL is undefined, so io() connects to the current
+  // origin (same service that serves the React app on Render).
   socketInstance = io(SOCKET_URL, {
     auth: { token },
+    withCredentials: true,
     transports: ['websocket', 'polling'],
     autoConnect: true,
     reconnection: true,

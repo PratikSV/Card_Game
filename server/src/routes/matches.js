@@ -40,12 +40,14 @@ router.post('/', requireAuth, async (req, res, next) => {
 
     const { clientMatchId, mode, deal, startingLeader, moves } = parsed.data;
 
-    // Duplicate save check
+    // Duplicate save check (also guarded by the unique index below)
     const existing = await Match.findOne({ userId: req.user._id, clientMatchId });
     if (existing) {
       return res.status(409).json({
         error: 'This match has already been saved.',
         match: existing,
+        updatedStats: req.user.stats || null,
+        user: req.user.toPublicJSON(),
       });
     }
 
@@ -92,20 +94,36 @@ router.post('/', requireAuth, async (req, res, next) => {
     const userMendicot = userWon && replay.result.isMendicot;
     const scoreDelta = userMendicot ? 25 : userWon ? 10 : 0;
 
-    const updatedUser = await User.findByIdAndUpdate(
-      req.user._id,
-      {
-        $inc: {
-          'stats.played': 1,
-          'stats.wins': userWon ? 1 : 0,
-          'stats.losses': userWon ? 0 : 1,
-          'stats.mendicots': userMendicot ? 1 : 0,
-          'stats.tensCaptured': replay.scores.tensA,
-          'stats.score': scoreDelta,
+    // Update stats atomically in one $inc operation. If the user update fails,
+    // remove the just-created Match so a retry is not blocked by the duplicate
+    // guard and stats/history cannot get out of sync.
+    let updatedUser;
+    try {
+      updatedUser = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+          $inc: {
+            'stats.played': 1,
+            'stats.wins': userWon ? 1 : 0,
+            'stats.losses': userWon ? 0 : 1,
+            'stats.mendicots': userMendicot ? 1 : 0,
+            'stats.tensCaptured': replay.scores.tensA,
+            'stats.score': scoreDelta,
+          },
         },
-      },
-      { new: true }
-    );
+        { new: true }
+      );
+    } catch (err) {
+      await Match.deleteOne({ _id: match._id }).catch(() => {});
+      throw err;
+    }
+
+    if (!updatedUser) {
+      await Match.deleteOne({ _id: match._id }).catch(() => {});
+      const err = new Error('User account not found while saving match stats');
+      err.status = 404;
+      throw err;
+    }
 
     console.log(
       `[Match] Saved solo match for user=${req.user.username} (${req.user._id}) — winner=Team ${replay.result.winner}, mendicot=${userMendicot}, wins=${updatedUser?.stats?.wins ?? 0}, score=${updatedUser?.stats?.score ?? 0}`
@@ -121,11 +139,17 @@ router.post('/', requireAuth, async (req, res, next) => {
     if (err?.code === 11000) {
       return res.status(409).json({ error: 'This match has already been saved.' });
     }
+    console.error(`[Match] Failed to save solo match for user=${req.user?._id}:`, err);
     return next(err);
   }
 });
 
 router.get('/', requireAuth, async (req, res, next) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+  });
   try {
     const uidStr = String(req.user._id);
     const docs = await Match.find({

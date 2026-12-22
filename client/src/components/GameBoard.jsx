@@ -32,6 +32,7 @@ export default function GameBoard() {
     selectedMode,
     setSelectedMode,
     saveStatus,
+    retrySaveMatch,
     startMatch,
     playCard,
     setPassReady,
@@ -436,6 +437,18 @@ export default function GameBoard() {
                 {saveStatus.state === 'saved' && <CheckCircle2 className="w-4 h-4" />}
                 {saveStatus.state === 'error' && <AlertCircle className="w-4 h-4" />}
                 <span>{saveStatus.message}</span>
+              </div>
+            )}
+
+            {state.mode === 'solo' && user && saveStatus.state === 'error' && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={retrySaveMatch}
+                  className="rounded-lg bg-[#F59E0B] px-4 py-1.5 text-xs font-bold text-[#0B1120] hover:brightness-110 cursor-pointer"
+                >
+                  Retry Saving Match
+                </button>
               </div>
             )}
 

@@ -1,13 +1,43 @@
-const rawApiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-const isProdHost =
-  typeof window !== 'undefined' &&
-  window.location.hostname !== 'localhost' &&
-  window.location.hostname !== '127.0.0.1';
-const BASE_URL =
-  isProdHost && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawApiUrl)
-    ? ''
-    : rawApiUrl;
+const isBrowser = typeof window !== 'undefined';
+const isLocalHostname = (hostname) =>
+  hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1';
 
+function isLocalhostUrl(value) {
+  if (!value) return false;
+  if (value.startsWith('/')) return false;
+  try {
+    const parsed = new URL(value, isBrowser ? window.location.origin : 'http://localhost');
+    return isLocalHostname(parsed.hostname);
+  } catch {
+    return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(value);
+  }
+}
+
+function resolveApiBaseUrl() {
+  let value = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!value || value === '/') return '';
+  // Request paths already start with /api, so strip a trailing /api from the env value.
+  value = value.replace(/\/api$/i, '');
+
+  if (isBrowser) {
+    // Production (e.g. Render) must use same-origin requests. Never let a
+    // leftover localhost VITE_API_URL from local builds break production.
+    if (!isLocalHostname(window.location.hostname) && isLocalhostUrl(value)) {
+      return '';
+    }
+    // If VITE_API_URL points to the same origin, use relative URLs.
+    try {
+      const parsed = new URL(value);
+      if (parsed.origin === window.location.origin) return '';
+    } catch {
+      // Relative base URL (or empty) — keep as-is.
+    }
+  }
+
+  return value;
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 const TOKEN_KEY = 'mendicot_token';
 
 export function getStoredToken() {
@@ -33,16 +63,22 @@ export function setStoredToken(token) {
 async function request(path, options = {}) {
   const token = getStoredToken();
   const headers = {
-    'Content-Type': 'application/json',
+    Accept: 'application/json',
     ...(options.headers || {}),
   };
+  if (options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
+    // Works for same-origin bearer-token requests and keeps the door open for
+    // Secure/SameSite cookies if cookie auth is added later.
+    credentials: 'include',
   });
 
   let data = null;

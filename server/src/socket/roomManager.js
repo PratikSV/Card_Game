@@ -205,7 +205,6 @@ export function broadcastGameState(io, room, gameState) {
 
 async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
   if (entry.matchSaved) return;
-  entry.matchSaved = true;
 
   const { room, gameState } = entry;
   const result = gameState.result;
@@ -308,10 +307,11 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
       );
     }
 
+    entry.matchSaved = true;
     io.to(roomCode).emit('room:updated', serializeRoom(room));
     io.to(roomCode).emit('match:over', {
       roomCode,
-      roundNumber,
+      roundNumber: room.roundNumber || 1,
       sessionScores: room.sessionScores,
       winningTeam,
       winningPlayers,
@@ -324,9 +324,49 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
       statsSaved: true,
     });
   } catch (err) {
-    console.error(`[Match] Failed to save multiplayer room ${roomCode}:`, err.message);
+    const roundNumber = room.roundNumber || 1;
+    console.error(
+      `[Match] Failed to save multiplayer room ${roomCode} round ${roundNumber}:`,
+      err
+    );
+
+    // Roll back the room lock/score increment if the Match record was never created,
+    // so a later round or manual retry is not permanently blocked.
+    try {
+      const matchExists = await Match.exists({
+        roomCode,
+        mode: 'multiplayer',
+        roundNumber,
+      });
+      if (!matchExists) {
+        await Room.updateOne(
+          { roomCode, roundNumber, matchSaved: true },
+          {
+            $set: { matchSaved: false, status: 'finished' },
+            $inc: {
+              'sessionScores.winsA': winningTeam === 'A' ? -1 : 0,
+              'sessionScores.winsB': winningTeam === 'B' ? -1 : 0,
+              'sessionScores.mendicotsA':
+                winningTeam === 'A' && result.isMendicot ? -1 : 0,
+              'sessionScores.mendicotsB':
+                winningTeam === 'B' && result.isMendicot ? -1 : 0,
+              'sessionScores.tensA': -gameState.scores.tensA,
+              'sessionScores.tensB': -gameState.scores.tensB,
+            },
+          }
+        );
+      }
+    } catch (rollbackErr) {
+      console.error(
+        `[Match] Failed to roll back multiplayer room ${roomCode} round ${roundNumber}:`,
+        rollbackErr
+      );
+    }
+
     io.to(roomCode).emit('match:over', {
       roomCode,
+      roundNumber,
+      sessionScores: room.sessionScores,
       winningTeam,
       winningPlayers,
       losingPlayers,
@@ -335,6 +375,7 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
       scores: gameState.scores,
       trumpSuit: gameState.trumpSuit,
       statsSaved: false,
+      error: err.message || 'Could not save match stats.',
     });
   }
 }

@@ -2,6 +2,7 @@ services:
   - type: web
     name: mendicot-card-game
     runtime: node
-    buildCommand: npm run build
+    rootDir: server
+    buildCommand: npm run render-build
     startCommand: npm start
     healthCheckPath: /api/health

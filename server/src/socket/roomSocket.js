@@ -54,6 +54,7 @@ export function attachRoomSocket(io) {
         socket.data.roomCode = room.roomCode;
         if (typeof ack === 'function') ack({ ok: true, room });
       } catch (err) {
+        console.error('[Socket] room:create failed:', err);
         if (typeof ack === 'function') {
           ack({ ok: false, error: err.message || 'Could not create room.' });
         }
@@ -78,6 +79,7 @@ export function attachRoomSocket(io) {
         }
         if (typeof ack === 'function') ack({ ok: true, room, gameState: gameView });
       } catch (err) {
+        console.error('[Socket] room:join failed:', err);
         if (typeof ack === 'function') {
           ack({ ok: false, error: err.message || 'Could not join room.' });
         }

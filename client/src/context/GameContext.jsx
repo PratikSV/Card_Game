@@ -88,10 +88,12 @@ export function GameProvider({ children }) {
     () => persistedRef.current?.clientMatchId || null
   );
   const [saveStatus, setSaveStatus] = useState({ state: 'idle', message: '' });
+  const [saveAttempt, setSaveAttempt] = useState(0);
 
   const botTimerRef = useRef(null);
   const trickTimerRef = useRef(null);
   const savedIdsRef = useRef(new Set(persistedRef.current?.savedMatchIds || []));
+  const inFlightSaveIdsRef = useRef(new Set());
   const botScheduledForRef = useRef(null);
   const trickScheduledForRef = useRef(null);
   const stateRef = useRef(state);
@@ -253,9 +255,11 @@ export function GameProvider({ children }) {
     if (state.phase !== 'finished') return;
     if (state.mode !== 'solo') return;
     if (!user) return;
-    if (!clientMatchId || savedIdsRef.current.has(clientMatchId)) return;
+    if (!clientMatchId) return;
+    if (savedIdsRef.current.has(clientMatchId)) return;
+    if (inFlightSaveIdsRef.current.has(clientMatchId)) return;
 
-    savedIdsRef.current.add(clientMatchId);
+    inFlightSaveIdsRef.current.add(clientMatchId);
     setSaveStatus({ state: 'saving', message: 'Verifying and saving match...' });
 
     api
@@ -267,15 +271,30 @@ export function GameProvider({ children }) {
         moves: state.moves,
       })
       .then(() => {
+        savedIdsRef.current.add(clientMatchId);
         setSaveStatus({ state: 'saved', message: 'Match verified and saved to your stats!' });
-        refreshUser();
         clearPersistedState();
+        refreshUser();
       })
       .catch((err) => {
+        // A 409 means a previous request (e.g. a retried timeout) already saved
+        // this match. Treat it as success and refresh stats.
+        if (err?.status === 409) {
+          savedIdsRef.current.add(clientMatchId);
+          setSaveStatus({ state: 'saved', message: 'Match already saved to your stats!' });
+          clearPersistedState();
+          refreshUser();
+          return;
+        }
+
+        console.error('[Match] Failed to save match:', err);
         setSaveStatus({
           state: 'error',
           message: err.message || 'Could not save match (offline or server unavailable).',
         });
+      })
+      .finally(() => {
+        inFlightSaveIdsRef.current.delete(clientMatchId);
       });
   }, [
     state.phase,
@@ -286,7 +305,13 @@ export function GameProvider({ children }) {
     clientMatchId,
     user,
     refreshUser,
+    saveAttempt,
   ]);
+
+  const retrySaveMatch = useCallback(() => {
+    setSaveStatus({ state: 'idle', message: '' });
+    setSaveAttempt((n) => n + 1);
+  }, []);
 
   const startMatch = useCallback(
     (mode) => {
@@ -394,6 +419,7 @@ export function GameProvider({ children }) {
       selectedMode,
       setSelectedMode,
       saveStatus,
+      retrySaveMatch,
       startMatch,
       playCard,
       setPassReady,
@@ -405,6 +431,7 @@ export function GameProvider({ children }) {
       state,
       selectedMode,
       saveStatus,
+      retrySaveMatch,
       startMatch,
       playCard,
       setPassReady,

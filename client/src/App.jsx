@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { GameProvider } from './context/GameContext.jsx';
@@ -12,24 +11,10 @@ import Profile from './pages/Profile.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Terms from './pages/Terms.jsx';
-import { unlockAudio } from './utils/soundManager.js';
 
 export default function App() {
-  // Unlock Web Audio API on first user pointer/key gesture
-  useEffect(() => {
-    const handleFirstGesture = () => {
-      unlockAudio();
-      window.removeEventListener('pointerdown', handleFirstGesture);
-      window.removeEventListener('keydown', handleFirstGesture);
-    };
-    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
-    window.addEventListener('keydown', handleFirstGesture, { passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', handleFirstGesture);
-      window.removeEventListener('keydown', handleFirstGesture);
-    };
-  }, []);
-
+  // Web Audio unlocking is handled centrally in utils/soundManager.js on the
+  // first real pointer/touch/key/click gesture.
   return (
     <AuthProvider>
       <GameProvider>

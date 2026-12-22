@@ -93,13 +93,20 @@ router.post('/login', authLimiter, async (req, res, next) => {
 });
 
 router.get('/me', requireAuth, async (req, res) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+  });
   res.json({ user: req.user.toPublicJSON() });
 });
 
 router.delete('/me', requireAuth, async (req, res, next) => {
   try {
     const userId = req.user._id;
-    await Match.deleteMany({ userId });
+    await Match.deleteMany({
+      $or: [{ userId }, { 'players.userId': String(userId) }],
+    });
     await User.deleteOne({ _id: userId });
     return res.json({ ok: true, message: 'Account and all associated data deleted.' });
   } catch (err) {

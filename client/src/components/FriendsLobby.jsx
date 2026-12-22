@@ -119,6 +119,9 @@ export default function FriendsLobby({ onBack }) {
     };
 
     const handleMatchOver = (payload) => {
+      if (payload?.statsSaved === false) {
+        console.error('[Match] Server could not save multiplayer stats:', payload.error || payload);
+      }
       setMatchOverData(payload);
       refreshUser();
       if (payload?.winningTeam) {
@@ -457,6 +460,16 @@ export default function FriendsLobby({ onBack }) {
                   Loss recorded cleanly — no cold penalty applied.
                 </p>
               </>
+            )}
+
+            {matchOverData?.statsSaved === false && (
+              <div
+                role="alert"
+                className="mt-4 mx-auto max-w-md rounded-xl border border-[#F43F5E]/60 bg-rose-950/70 px-4 py-2 text-xs sm:text-sm text-rose-100"
+              >
+                This round finished, but the server could not save the stats. Please refresh your
+                profile in a moment or try the next round.
+              </div>
             )}
 
             <div className="mt-5 grid grid-cols-2 gap-3 max-w-md mx-auto">

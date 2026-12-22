@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'mendicot_muted';
 
 let ctx = null;
+let unlocked = false;
 let mutedState =
   typeof window !== 'undefined'
     ? (() => {
@@ -13,36 +14,70 @@ let mutedState =
     : false;
 const listeners = new Set();
 
-function getCtx() {
-  if (!ctx && typeof window !== 'undefined') {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) ctx = new AudioCtx();
+/**
+ * Create/resume the AudioContext. Must only be called synchronously from a
+ * real user gesture (pointerdown / touchstart / keydown / click).
+ */
+function ensureContext() {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+
+  if (!ctx) {
+    try {
+      ctx = new AudioCtx();
+    } catch {
+      return null;
+    }
   }
-  if (ctx && ctx.state === 'suspended') {
-    ctx.resume().catch(() => {});
+
+  if (ctx.state === 'suspended') {
+    try {
+      ctx.resume().catch(() => {});
+    } catch {
+      // Ignore browsers that reject resume outside a gesture.
+    }
   }
+
   return ctx;
 }
 
-// Unlock audio on first user interaction
+/**
+ * Unlock Web Audio on a genuine user gesture. Browsers reject AudioContext
+ * creation/resume before the user interacts with the page.
+ */
+export function unlockAudio() {
+  unlocked = true;
+  return ensureContext();
+}
+
 if (typeof window !== 'undefined') {
-  const unlock = () => {
-    getCtx();
-    window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
+  const gestureHandler = () => {
+    const audioCtx = unlockAudio();
+    if (audioCtx && audioCtx.state === 'running') {
+      window.removeEventListener('pointerdown', gestureHandler, true);
+      window.removeEventListener('touchstart', gestureHandler, true);
+      window.removeEventListener('keydown', gestureHandler, true);
+      window.removeEventListener('click', gestureHandler, true);
+    }
   };
-  window.addEventListener('pointerdown', unlock, { passive: true });
-  window.addEventListener('keydown', unlock, { passive: true });
+
+  // Capture phase catches the first gesture before React handlers run.
+  window.addEventListener('pointerdown', gestureHandler, { passive: true, capture: true });
+  window.addEventListener('touchstart', gestureHandler, { passive: true, capture: true });
+  window.addEventListener('keydown', gestureHandler, { passive: true, capture: true });
+  window.addEventListener('click', gestureHandler, { passive: true, capture: true });
 }
 
 function playTone(freq, duration = 0.12, type = 'sine', volume = 0.15, delay = 0) {
-  if (mutedState) return;
-  const audioCtx = getCtx();
-  if (!audioCtx) return;
+  if (mutedState || !unlocked) return;
+  // Never create or resume an AudioContext outside a gesture; only play if
+  // the gesture-unlocked context is already running.
+  if (!ctx || ctx.state !== 'running') return;
 
-  const now = audioCtx.currentTime + delay;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
 
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
@@ -52,13 +87,9 @@ function playTone(freq, duration = 0.12, type = 'sine', volume = 0.15, delay = 0
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(ctx.destination);
   osc.start(now);
   osc.stop(now + duration + 0.02);
-}
-
-export function unlockAudio() {
-  getCtx();
 }
 
 export function isMuted() {
@@ -80,7 +111,7 @@ export function setMuted(muted) {
     }
   }
   if (!mutedState) {
-    getCtx();
+    unlockAudio();
     playTone(587.33, 0.1, 'triangle', 0.14); // instant confirmation chime
   }
   return mutedState;
@@ -96,7 +127,7 @@ export function subscribeMute(cb) {
 }
 
 export function playTestChime() {
-  getCtx();
+  unlockAudio();
   playTone(587.33, 0.1, 'triangle', 0.14);
 }
 

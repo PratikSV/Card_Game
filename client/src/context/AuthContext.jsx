@@ -18,9 +18,15 @@ export function AuthProvider({ children }) {
       const data = await api.me();
       setUser(data.user);
       return data.user;
-    } catch {
-      setStoredToken(null);
-      setUser(null);
+    } catch (err) {
+      // Only discard the token when the server actually rejects it. A
+      // transient network/proxy error should not log the player out.
+      if (err?.status === 401 || err?.status === 403) {
+        setStoredToken(null);
+        setUser(null);
+      } else {
+        console.warn('[Auth] Could not refresh user profile:', err?.message || err);
+      }
       return null;
     } finally {
       setLoading(false);
@@ -29,6 +35,9 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     refreshUser();
+    const handleOnline = () => refreshUser();
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
   }, [refreshUser]);
 
   const login = useCallback(async (email, password) => {
