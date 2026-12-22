@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../services/api.js';
 
 export default function Profile() {
-  const { user, loading: authLoading, deleteAccount } = useAuth();
+  const { user, loading: authLoading, deleteAccount, refreshUser } = useAuth();
   const [matches, setMatches] = useState([]);
   const [loadingMatches, setLoadingMatches] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -16,6 +16,7 @@ export default function Profile() {
   useEffect(() => {
     if (!user) return;
     let active = true;
+    refreshUser();
     api
       .getMatches()
       .then((data) => {
@@ -30,7 +31,7 @@ export default function Profile() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user?.id, refreshUser]);
 
   const handleDeleteAccount = async () => {
     setDeleting(true);
@@ -110,42 +111,54 @@ export default function Profile() {
       <div className="rounded-3xl border border-[#D4AF37]/35 bg-[#131C2E] p-6 shadow-xl">
         <div className="flex items-center gap-2 mb-4">
           <History className="w-5 h-5 text-[#F59E0B]" aria-hidden="true" />
-          <h2 className="text-xl font-bold text-[#F8FAFC]">Recent Solo Matches</h2>
+          <h2 className="text-xl font-bold text-[#F8FAFC]">Recent Matches</h2>
         </div>
 
         {loadingMatches && <p className="text-sm text-[#94A3B8]">Loading matches...</p>}
         {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
 
         {!loadingMatches && matches.length === 0 && (
-          <p className="text-sm text-[#94A3B8]">No saved Solo matches yet. Go play one!</p>
+          <p className="text-sm text-[#94A3B8]">No saved matches yet. Go play one!</p>
         )}
 
         {!loadingMatches && matches.length > 0 && (
           <ul className="space-y-2">
-            {matches.map((m) => (
-              <li
-                key={m._id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#0B141A] px-4 py-3 text-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <Trophy
-                    className={`w-4 h-4 ${m.winner === 'A' ? 'text-[#22D3EE]' : 'text-[#F43F5E]'}`}
-                    aria-hidden="true"
-                  />
-                  <span className="font-bold text-[#F8FAFC]">
-                    {m.winner === 'A' ? 'Victory' : 'Defeat'}
-                    {m.isMendicot ? ' • Mendicot!' : ''}
-                  </span>
-                </div>
-                <div className="text-xs sm:text-sm text-[#94A3B8]">
-                  Tens: <strong className="text-[#F8FAFC]">{m.scores?.tensA}–{m.scores?.tensB}</strong> • Tricks:{' '}
-                  <strong className="text-[#F8FAFC]">{m.scores?.tricksA}–{m.scores?.tricksB}</strong>
-                </div>
-                <div className="text-xs text-[#94A3B8]">
-                  {new Date(m.createdAt).toLocaleDateString()}
-                </div>
-              </li>
-            ))}
+            {matches.map((m) => {
+              const won = typeof m.didWin === 'boolean' ? m.didWin : m.winner === 'A';
+              const isMultiplayer = m.mode === 'multiplayer';
+              return (
+                <li
+                  key={m._id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#0B141A] px-4 py-3 text-sm"
+                >
+                  <div className="flex items-center gap-2">
+                    <Trophy
+                      className={`w-4 h-4 ${won ? 'text-[#22D3EE]' : 'text-[#F43F5E]'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="font-bold text-[#F8FAFC]">
+                      {won ? 'Victory' : 'Defeat'}
+                      {m.isMendicot && won ? ' • Mendicot!' : ''}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${isMultiplayer
+                          ? 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30'
+                          : 'bg-[#22D3EE]/10 text-[#22D3EE] border border-[#22D3EE]/25'
+                        }`}
+                    >
+                      {isMultiplayer ? `Friends${m.roomCode ? ` • ${m.roomCode}` : ''}` : 'Solo'}
+                    </span>
+                  </div>
+                  <div className="text-xs sm:text-sm text-[#94A3B8]">
+                    Tens: <strong className="text-[#F8FAFC]">{m.scores?.tensA}–{m.scores?.tensB}</strong> • Tricks:{' '}
+                    <strong className="text-[#F8FAFC]">{m.scores?.tricksA}–{m.scores?.tricksB}</strong>
+                  </div>
+                  <div className="text-xs text-[#94A3B8]">
+                    {new Date(m.completedAt || m.createdAt).toLocaleDateString()}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

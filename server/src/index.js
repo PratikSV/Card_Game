@@ -1,6 +1,9 @@
 import 'dotenv/config';
+import http from 'http';
+import { Server } from 'socket.io';
 import { connectDB } from './config/db.js';
 import { createApp } from './app.js';
+import { attachRoomSocket } from './socket/roomSocket.js';
 
 const PORT = Number(process.env.PORT) || 5000;
 
@@ -13,8 +16,23 @@ async function start() {
   await connectDB(mongoUri);
 
   const app = createApp();
-  app.listen(PORT, () => {
-    console.log(`Mendicot server listening on http://localhost:${PORT}`);
+  const server = http.createServer(app);
+
+  const allowedOrigins = process.env.CLIENT_ORIGIN
+    ? process.env.CLIENT_ORIGIN.split(',').map((o) => o.trim())
+    : true;
+
+  const io = new Server(server, {
+    cors: {
+      origin: allowedOrigins,
+      credentials: true,
+    },
+  });
+
+  attachRoomSocket(io);
+
+  server.listen(PORT, () => {
+    console.log(`Mendicot server listening on http://localhost:${PORT} (Socket.IO enabled)`);
   });
 }
 

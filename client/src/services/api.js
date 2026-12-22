@@ -67,4 +67,9 @@ export const api = {
     request('/api/matches', { method: 'POST', body: JSON.stringify(payload) }),
   getMatches: () => request('/api/matches'),
   getLeaderboard: () => request('/api/leaderboard'),
+  createRoom: (payload = {}) =>
+    request('/api/rooms', { method: 'POST', body: JSON.stringify(payload) }),
+  joinRoom: (code) =>
+    request(`/api/rooms/${encodeURIComponent(code)}/join`, { method: 'POST' }),
+  getRoom: (code) => request(`/api/rooms/${encodeURIComponent(code)}`),
 };

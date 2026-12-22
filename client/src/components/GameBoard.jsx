@@ -9,7 +9,7 @@ import {
   AlertCircle,
   Lock,
   Globe,
-  ArrowLeft,
+  ShieldOff,
 } from 'lucide-react';
 import { getLegalMoves } from '../game/engine.js';
 import { SEAT_LABELS, TEAMS, TEAM_LABELS } from '../game/constants.js';
@@ -20,6 +20,7 @@ import TrickTable from './TrickTable.jsx';
 import Hand from './Hand.jsx';
 import PassScreen from './PassScreen.jsx';
 import Celebration from './Celebration.jsx';
+import FriendsLobby from './FriendsLobby.jsx';
 
 export default function GameBoard() {
   const { user } = useAuth();
@@ -98,64 +99,9 @@ export default function GameBoard() {
     }
   };
 
-  // Play with Friends lobby placeholder view (authenticated only)
+  // Play with Friends live lobby & waiting lounge (authenticated only)
   if (state.phase === 'idle' && showFriendsLobby && user) {
-    return (
-      <div className="mx-auto max-w-2xl py-6 sm:py-10">
-        <div className="rounded-3xl border border-[#D4AF37] bg-[#0F2922] p-6 sm:p-8 shadow-2xl text-center">
-          <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-[#F59E0B]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#F59E0B]">
-            <Globe className="w-7 h-7" aria-hidden="true" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#F8FAFC]">
-            Play with Friends Lobby
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
-            Signed in as <strong className="text-[#F8FAFC]">{user.username}</strong>. Online room
-            creation &amp; invite codes are coming soon!
-          </p>
-
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-            <div className="rounded-2xl border border-[#1E293B] bg-[#131C2E] p-4">
-              <div className="font-bold text-[#F59E0B] text-sm">Create Room</div>
-              <p className="mt-1 text-xs text-[#94A3B8]">
-                Start a private 4-player table and share a 6-character code with friends.
-              </p>
-              <button
-                type="button"
-                disabled
-                className="mt-3 w-full min-h-[40px] rounded-xl bg-[#F59E0B]/30 text-[#F8FAFC]/60 text-xs font-bold cursor-not-allowed"
-              >
-                Coming Soon
-              </button>
-            </div>
-            <div className="rounded-2xl border border-[#1E293B] bg-[#131C2E] p-4">
-              <div className="font-bold text-[#22D3EE] text-sm">Join Room</div>
-              <p className="mt-1 text-xs text-[#94A3B8]">
-                Enter a friend&apos;s room code to take your seat at the table.
-              </p>
-              <button
-                type="button"
-                disabled
-                className="mt-3 w-full min-h-[40px] rounded-xl bg-[#1E293B] text-[#94A3B8] text-xs font-bold cursor-not-allowed"
-              >
-                Coming Soon
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-6 flex justify-center">
-            <button
-              type="button"
-              onClick={() => setShowFriendsLobby(false)}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-[#0C1F1A] px-5 py-2 text-sm font-bold text-[#F8FAFC] hover:bg-[#131C2E] cursor-pointer transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              Back to Mode Selection
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+    return <FriendsLobby onBack={() => setShowFriendsLobby(false)} />;
   }
 
   // Mode selection screen
@@ -177,11 +123,10 @@ export default function GameBoard() {
             <button
               type="button"
               onClick={() => setSelectedMode('solo')}
-              className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${
-                selectedMode === 'solo'
+              className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${selectedMode === 'solo'
                   ? 'border-[#D4AF37] bg-[#131C2E] shadow-[0_0_20px_rgba(245,158,11,0.2)] ring-1 ring-[#F59E0B]'
                   : 'border-[#1E293B] bg-[#0C1F1A] hover:border-[#D4AF37]/40'
-              }`}
+                }`}
             >
               <div className="flex items-center gap-2 text-[#22D3EE] font-bold">
                 <Bot className="w-5 h-5" aria-hidden="true" />
@@ -197,11 +142,10 @@ export default function GameBoard() {
             <button
               type="button"
               onClick={() => setSelectedMode('pass_and_play')}
-              className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${
-                selectedMode === 'pass_and_play'
+              className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${selectedMode === 'pass_and_play'
                   ? 'border-[#D4AF37] bg-[#131C2E] shadow-[0_0_20px_rgba(245,158,11,0.2)] ring-1 ring-[#F59E0B]'
                   : 'border-[#1E293B] bg-[#0C1F1A] hover:border-[#D4AF37]/40'
-              }`}
+                }`}
             >
               <div className="flex items-center gap-2 text-[#F43F5E] font-bold">
                 <Users className="w-5 h-5" aria-hidden="true" />
@@ -244,11 +188,10 @@ export default function GameBoard() {
               <button
                 type="button"
                 onClick={() => setSelectedMode('friends')}
-                className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${
-                  selectedMode === 'friends'
+                className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${selectedMode === 'friends'
                     ? 'border-[#D4AF37] bg-[#131C2E] shadow-[0_0_20px_rgba(245,158,11,0.2)] ring-1 ring-[#F59E0B]'
                     : 'border-[#1E293B] bg-[#0C1F1A] hover:border-[#D4AF37]/40'
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2 text-[#F59E0B] font-bold">
                   <Globe className="w-5 h-5" aria-hidden="true" />
@@ -336,88 +279,127 @@ export default function GameBoard() {
         trumpSuit={state.trumpSuit}
         trickNumber={state.trickNumber}
         mode={state.mode}
+        teamALabel={`${state.playerNames.south} & ${state.playerNames.north}`}
+        teamBLabel={`${state.playerNames.east} & ${state.playerNames.west}`}
       />
 
       {/* Match finished panel */}
-      {state.phase === 'finished' && state.result && (
-        <div className="rounded-3xl border border-[#D4AF37] bg-[#0F2922] p-6 sm:p-8 text-center shadow-2xl">
-          <Celebration
-            isMendicot={state.result.isMendicot}
-            winnerLabel={TEAM_LABELS[state.result.winner]}
-          />
-          <div className="mx-auto mb-3 w-14 h-14 rounded-full bg-[#F59E0B] flex items-center justify-center text-[#0B1120] shadow-lg">
-            <Trophy className="w-8 h-8" aria-hidden="true" />
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#F8FAFC]">
-            {state.result.isMendicot
-              ? `MENDICOT! ${TEAM_LABELS[state.result.winner]} Wins!`
-              : `${TEAM_LABELS[state.result.winner]} Wins!`}
-          </h2>
-          <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
-            {state.result.reason}
-          </p>
+      {state.phase === 'finished' && state.result && (() => {
+        const teamAName = `${state.playerNames.south} & ${state.playerNames.north}`;
+        const teamBName = `${state.playerNames.east} & ${state.playerNames.west}`;
+        const winnersText = state.result.winner === 'A' ? teamAName : teamBName;
+        const winnerTens = state.result.winner === 'A' ? state.scores.tensA : state.scores.tensB;
+        const winnerTricks = state.result.winner === 'A' ? state.scores.tricksA : state.scores.tricksB;
+        const isSoloLoss = state.mode === 'solo' && state.result.winner !== 'A';
 
-          <div className="mt-5 grid grid-cols-2 gap-3 max-w-md mx-auto">
-            <div className="rounded-xl border border-[#22D3EE]/60 bg-[#131C2E] p-3">
-              <div className="text-xs font-bold text-[#22D3EE]">Team A (N/S)</div>
-              <div className="mt-1 text-lg font-black text-[#F8FAFC]">{state.scores.tensA} Tens</div>
-              <div className="text-xs text-[#94A3B8]">{state.scores.tricksA} tricks</div>
-            </div>
-            <div className="rounded-xl border border-[#F43F5E]/60 bg-[#131C2E] p-3">
-              <div className="text-xs font-bold text-[#F43F5E]">Team B (E/W)</div>
-              <div className="mt-1 text-lg font-black text-[#F8FAFC]">{state.scores.tensB} Tens</div>
-              <div className="text-xs text-[#94A3B8]">{state.scores.tricksB} tricks</div>
-            </div>
-          </div>
-
-          {state.mode === 'solo' && user && saveStatus.state !== 'idle' && (
-            <div
-              className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                saveStatus.state === 'saved'
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/40'
-                  : saveStatus.state === 'error'
-                  ? 'bg-rose-500/15 text-rose-200 border border-[#F43F5E]/40'
-                  : 'bg-[#131C2E] text-[#F8FAFC] border border-[#1E293B]'
+        return (
+          <div
+            className={`rounded-3xl border p-6 sm:p-8 text-center shadow-2xl ${isSoloLoss
+                ? 'border-[#EF4444]/60 bg-[#0F172A]'
+                : 'border-[#D99B26] bg-[#081F1A]'
               }`}
-            >
-              {saveStatus.state === 'saved' && <CheckCircle2 className="w-4 h-4" />}
-              {saveStatus.state === 'error' && <AlertCircle className="w-4 h-4" />}
-              <span>{saveStatus.message}</span>
+          >
+            {isSoloLoss ? (
+              <>
+                <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/50 flex items-center justify-center text-[#F43F5E] shadow-lg">
+                  <ShieldOff className="w-9 h-9" aria-hidden="true" />
+                </div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
+                  MATCH OVER
+                </div>
+                <h2 className="mt-2 text-3xl sm:text-4xl font-black text-[#F8FAFC]">
+                  YOU LOSE
+                </h2>
+                <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
+                  Winners: <strong className="text-[#F8FAFC]">{winnersText}</strong> won this match
+                  (captured <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
+                  <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>).
+                </p>
+              </>
+            ) : (
+              <>
+                <Celebration
+                  isMendicot={state.result.isMendicot}
+                  winnerLabel={winnersText}
+                />
+                <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#F59E0B] flex items-center justify-center text-[#0B1120] shadow-lg">
+                  <Trophy className="w-9 h-9" aria-hidden="true" />
+                </div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B]/15 border border-[#D99B26]/50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
+                  {state.result.isMendicot ? '🎉 MENDICOT (COAT)!' : '🏆 VICTORY!'}
+                </div>
+                <h2 className="mt-2 text-3xl sm:text-4xl font-black text-[#F8FAFC]">
+                  {state.mode === 'solo' ? 'YOU WIN!' : `${winnersText} Win!`}
+                </h2>
+                <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
+                  Winners: <strong className="text-[#F8FAFC]">{winnersText}</strong> — Captured{' '}
+                  <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
+                  <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>
+                </p>
+              </>
+            )}
+
+            <div className="mt-5 grid grid-cols-2 gap-3 max-w-md mx-auto">
+              <div className="rounded-xl border border-[#22D3EE]/60 bg-[#131C2E] p-3">
+                <div className="text-xs font-bold text-[#22D3EE] truncate">{teamAName}</div>
+                <div className="mt-1 text-lg font-black text-[#F8FAFC]">{state.scores.tensA} Tens</div>
+                <div className="text-xs text-[#94A3B8]">{state.scores.tricksA} tricks</div>
+              </div>
+              <div className="rounded-xl border border-[#F43F5E]/60 bg-[#131C2E] p-3">
+                <div className="text-xs font-bold text-[#F43F5E] truncate">{teamBName}</div>
+                <div className="mt-1 text-lg font-black text-[#F8FAFC]">{state.scores.tensB} Tens</div>
+                <div className="text-xs text-[#94A3B8]">{state.scores.tricksB} tricks</div>
+              </div>
             </div>
-          )}
 
-          {state.mode === 'pass_and_play' && (
-            <p className="mt-3 text-xs text-[#94A3B8]">
-              Pass-and-play matches are not saved to stats or the leaderboard.
-            </p>
-          )}
-          {state.mode === 'solo' && !user && (
-            <p className="mt-3 text-xs text-[#94A3B8]">
-              Playing as Guest — create an account to save Solo match stats.
-            </p>
-          )}
+            {state.mode === 'solo' && user && saveStatus.state !== 'idle' && (
+              <div
+                className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${saveStatus.state === 'saved'
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/40'
+                    : saveStatus.state === 'error'
+                      ? 'bg-rose-500/15 text-rose-200 border border-[#F43F5E]/40'
+                      : 'bg-[#131C2E] text-[#F8FAFC] border border-[#1E293B]'
+                  }`}
+              >
+                {saveStatus.state === 'saved' && <CheckCircle2 className="w-4 h-4" />}
+                {saveStatus.state === 'error' && <AlertCircle className="w-4 h-4" />}
+                <span>{saveStatus.message}</span>
+              </div>
+            )}
 
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => startMatch(state.mode)}
-              className="min-h-[48px] rounded-xl bg-[#F59E0B] px-6 py-2.5 text-base font-extrabold text-[#0B1120] shadow-lg hover:brightness-110 cursor-pointer transition-all"
-            >
-              Play Again
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmNewMatch(false);
-                resetToIdle();
-              }}
-              className="min-h-[48px] rounded-xl border border-[#D4AF37]/50 bg-[#0C1F1A] px-6 py-2.5 text-base font-bold text-[#F8FAFC] hover:bg-[#131C2E] cursor-pointer transition-colors"
-            >
-              Change Mode
-            </button>
+            {state.mode === 'pass_and_play' && (
+              <p className="mt-3 text-xs text-[#94A3B8]">
+                Pass-and-play matches are not saved to stats or the leaderboard.
+              </p>
+            )}
+            {state.mode === 'solo' && !user && (
+              <p className="mt-3 text-xs text-[#94A3B8]">
+                Playing as Guest — create an account to save Solo match stats.
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => startMatch(state.mode)}
+                className="min-h-[48px] rounded-xl bg-[#F59E0B] px-6 py-2.5 text-base font-extrabold text-[#0B1120] shadow-lg hover:brightness-110 cursor-pointer transition-all"
+              >
+                Play Again
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmNewMatch(false);
+                  resetToIdle();
+                }}
+                className="min-h-[48px] rounded-xl border border-[#D4AF37]/50 bg-[#0C1F1A] px-6 py-2.5 text-base font-bold text-[#F8FAFC] hover:bg-[#131C2E] cursor-pointer transition-colors"
+              >
+                Change Mode
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Active match table & hand */}
       {state.phase !== 'finished' && (

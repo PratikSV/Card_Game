@@ -18,6 +18,7 @@
     "jsonwebtoken": "latest",
     "mongodb": "^7.10.1",
     "mongoose": "latest",
+    "socket.io": "^4.8.4",
     "zod": "latest"
   }
 }

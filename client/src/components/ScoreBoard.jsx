@@ -7,6 +7,8 @@ const ScoreBoard = memo(function ScoreBoard({
   trumpSuit,
   trickNumber,
   mode,
+  teamALabel,
+  teamBLabel,
 }) {
   const trumpRed = trumpSuit ? isRedSuit(trumpSuit) : false;
 
@@ -14,10 +16,9 @@ const ScoreBoard = memo(function ScoreBoard({
     <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full">
       {/* Team A */}
       <div className="rounded-xl border border-[#22D3EE]/60 bg-[#131C2E] px-2.5 py-2 sm:px-3.5 shadow-md">
-        <div className="flex items-center gap-1.5 text-[#22D3EE] font-bold text-xs sm:text-sm">
+        <div className="flex items-center gap-1.5 text-[#22D3EE] font-bold text-xs sm:text-sm min-w-0">
           <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">Team A</span>
-          <span className="hidden sm:inline font-medium text-[#94A3B8]">(N/S)</span>
+          <span className="truncate">{teamALabel || 'Team A'}</span>
         </div>
         <div className="mt-1 flex items-baseline justify-between gap-2 text-xs sm:text-sm text-[#F8FAFC]">
           <span>
@@ -55,16 +56,15 @@ const ScoreBoard = memo(function ScoreBoard({
           )}
         </div>
         <span className="sr-only">
-          Mode: {mode === 'pass_and_play' ? 'Pass and Play' : 'Solo vs Bots'}
+          Mode: {mode === 'pass_and_play' ? 'Pass and Play' : mode === 'friends' ? 'Play with Friends' : 'Solo vs Bots'}
         </span>
       </div>
 
       {/* Team B */}
       <div className="rounded-xl border border-[#F43F5E]/60 bg-[#131C2E] px-2.5 py-2 sm:px-3.5 shadow-md">
-        <div className="flex items-center gap-1.5 text-[#F43F5E] font-bold text-xs sm:text-sm">
+        <div className="flex items-center gap-1.5 text-[#F43F5E] font-bold text-xs sm:text-sm min-w-0">
           <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">Team B</span>
-          <span className="hidden sm:inline font-medium text-[#94A3B8]">(E/W)</span>
+          <span className="truncate">{teamBLabel || 'Team B'}</span>
         </div>
         <div className="mt-1 flex items-baseline justify-between gap-2 text-xs sm:text-sm text-[#F8FAFC]">
           <span>

@@ -57,6 +57,12 @@ router.post('/', requireAuth, async (req, res, next) => {
       });
     }
 
+    const winReason = replay.result.isMendicot
+      ? 'MENDICOT (COAT)'
+      : replay.scores.tensA >= 3 || replay.scores.tensB >= 3
+      ? 'TENS'
+      : 'TRICKS';
+
     const match = await Match.create({
       userId: req.user._id,
       clientMatchId,
@@ -64,10 +70,18 @@ router.post('/', requireAuth, async (req, res, next) => {
       startingLeader,
       deal,
       moves,
+      players: [
+        { userId: String(req.user._id), username: req.user.username, seat: 'south', team: 'A', isBot: false },
+        { userId: null, username: 'Bot 1', seat: 'east', team: 'B', isBot: true },
+        { userId: null, username: 'Bot 2', seat: 'north', team: 'A', isBot: true },
+        { userId: null, username: 'Bot 3', seat: 'west', team: 'B', isBot: true },
+      ],
       winner: replay.result.winner,
+      winReason,
       isMendicot: replay.result.isMendicot,
       trumpSuit: replay.trumpSuit,
       scores: replay.scores,
+      completedAt: new Date(),
     });
 
     // Update authenticated user's stats (Solo player is always South -> Team A)
@@ -101,10 +115,28 @@ router.post('/', requireAuth, async (req, res, next) => {
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {
-    const matches = await Match.find({ userId: req.user._id })
-      .sort({ createdAt: -1 })
+    const uidStr = String(req.user._id);
+    const docs = await Match.find({
+      $or: [{ userId: req.user._id }, { 'players.userId': uidStr }],
+    })
+      .sort({ completedAt: -1, createdAt: -1 })
       .limit(25)
-      .select('-deal -moves');
+      .select('-deal -moves')
+      .lean();
+
+    const matches = docs.map((m) => {
+      let userTeam = 'A';
+      if (m.mode === 'multiplayer' && Array.isArray(m.players)) {
+        const me = m.players.find((p) => p.userId === uidStr);
+        if (me) userTeam = me.team;
+      }
+      return {
+        ...m,
+        userTeam,
+        didWin: m.winner === userTeam,
+      };
+    });
+
     return res.json({ matches });
   } catch (err) {
     return next(err);

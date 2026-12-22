@@ -15,44 +15,71 @@ const moveSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const matchPlayerSchema = new mongoose.Schema(
+  {
+    userId: { type: String, default: null },
+    username: { type: String, required: true },
+    seat: { type: String, enum: ['south', 'east', 'north', 'west'], required: true },
+    team: { type: String, enum: ['A', 'B'], required: true },
+    isBot: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
 const matchSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: false,
       index: true,
     },
     clientMatchId: {
       type: String,
-      required: true,
+      required: false,
       trim: true,
+    },
+    roomCode: {
+      type: String,
+      required: false,
+      uppercase: true,
+      trim: true,
+      index: true,
     },
     mode: {
       type: String,
-      enum: ['solo'],
+      enum: ['solo', 'multiplayer'],
       default: 'solo',
       required: true,
     },
     startingLeader: {
       type: String,
       enum: ['south', 'east', 'north', 'west'],
-      required: true,
+      required: false,
     },
     deal: {
-      south: [{ type: String, required: true }],
-      east: [{ type: String, required: true }],
-      north: [{ type: String, required: true }],
-      west: [{ type: String, required: true }],
+      south: [{ type: String }],
+      east: [{ type: String }],
+      north: [{ type: String }],
+      west: [{ type: String }],
     },
     moves: {
       type: [moveSchema],
-      required: true,
+      default: [],
+    },
+    players: {
+      type: [matchPlayerSchema],
+      default: [],
     },
     winner: {
       type: String,
       enum: ['A', 'B'],
       required: true,
+    },
+    winReason: {
+      type: String,
+      enum: ['MENDICOT (COAT)', 'TENS', 'TRICKS'],
+      default: 'TENS',
     },
     isMendicot: {
       type: Boolean,
@@ -69,11 +96,38 @@ const matchSchema = new mongoose.Schema(
       tricksA: { type: Number, required: true },
       tricksB: { type: Number, required: true },
     },
+    completedAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
   { timestamps: true }
 );
 
-// Prevent duplicate saves for the same user + clientMatchId
-matchSchema.index({ userId: 1, clientMatchId: 1 }, { unique: true });
+// Prevent duplicate solo saves for the same user + clientMatchId
+matchSchema.index(
+  { userId: 1, clientMatchId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      userId: { $type: 'objectId' },
+      clientMatchId: { $type: 'string' },
+    },
+  }
+);
 
-export const Match = mongoose.model('Match', matchSchema);
+// Prevent duplicate multiplayer saves for the same roomCode
+matchSchema.index(
+  { roomCode: 1, mode: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      mode: 'multiplayer',
+      roomCode: { $type: 'string' },
+    },
+  }
+);
+
+matchSchema.index({ 'players.userId': 1, createdAt: -1 });
+
+export const Match = mongoose.models.Match || mongoose.model('Match', matchSchema);
