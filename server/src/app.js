@@ -14,7 +14,14 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
+
+const CANDIDATE_DISTS = [
+  path.resolve(__dirname, '../../client/dist'),
+  path.resolve(process.cwd(), '../client/dist'),
+  path.resolve(process.cwd(), 'client/dist'),
+];
+const CLIENT_DIST = CANDIDATE_DISTS.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) || CANDIDATE_DISTS[0];
+const HAS_CLIENT_BUILD = fs.existsSync(path.join(CLIENT_DIST, 'index.html'));
 
 export function createApp() {
   const app = express();
@@ -46,7 +53,8 @@ export function createApp() {
   });
 
   // Serve built React frontend in production / Render single-service deployment
-  if (fs.existsSync(CLIENT_DIST)) {
+  if (HAS_CLIENT_BUILD) {
+    console.log(`[Static] Serving React frontend from ${CLIENT_DIST}`);
     app.use(express.static(CLIENT_DIST));
 
     // Express 4 & 5 safe SPA fallback for React Router routes
@@ -56,6 +64,9 @@ export function createApp() {
       return res.sendFile(path.join(CLIENT_DIST, 'index.html'));
     });
   } else {
+    console.warn(
+      `[Static] client/dist/index.html not found (checked: ${CANDIDATE_DISTS.join(', ')}). Run the client build before starting.`
+    );
     app.get('/', (_req, res) => {
       res.json({
         ok: true,
