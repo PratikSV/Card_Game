@@ -1,0 +1,114 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { Match } from '../models/Match.js';
+import { User } from '../models/User.js';
+import { requireAuth } from '../middleware/auth.js';
+import { replayMatch } from '../game/engine.js';
+
+const router = Router();
+
+const seatEnum = z.enum(['south', 'east', 'north', 'west']);
+
+const saveMatchSchema = z.object({
+  clientMatchId: z.string().trim().min(6).max(128),
+  mode: z.literal('solo'),
+  startingLeader: seatEnum,
+  deal: z.object({
+    south: z.array(z.string()).length(13),
+    east: z.array(z.string()).length(13),
+    north: z.array(z.string()).length(13),
+    west: z.array(z.string()).length(13),
+  }),
+  moves: z
+    .array(
+      z.object({
+        seat: seatEnum,
+        cardId: z.string().trim().min(2).max(3),
+      })
+    )
+    .length(52),
+});
+
+router.post('/', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = saveMatchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message || 'Invalid match payload',
+      });
+    }
+
+    const { clientMatchId, mode, deal, startingLeader, moves } = parsed.data;
+
+    // Duplicate save check
+    const existing = await Match.findOne({ userId: req.user._id, clientMatchId });
+    if (existing) {
+      return res.status(409).json({
+        error: 'This match has already been saved.',
+        match: existing,
+      });
+    }
+
+    // Never trust client result — replay every move on the server
+    const replay = replayMatch({ deal, startingLeader, moves });
+    if (!replay.valid) {
+      return res.status(400).json({
+        error: `Match verification failed: ${replay.error}`,
+      });
+    }
+
+    const match = await Match.create({
+      userId: req.user._id,
+      clientMatchId,
+      mode,
+      startingLeader,
+      deal,
+      moves,
+      winner: replay.result.winner,
+      isMendicot: replay.result.isMendicot,
+      trumpSuit: replay.trumpSuit,
+      scores: replay.scores,
+    });
+
+    // Update authenticated user's stats (Solo player is always South -> Team A)
+    const userWon = replay.result.winner === 'A';
+    const userMendicot = userWon && replay.result.isMendicot;
+
+    await User.updateOne(
+      { _id: req.user._id },
+      {
+        $inc: {
+          'stats.played': 1,
+          'stats.wins': userWon ? 1 : 0,
+          'stats.losses': userWon ? 0 : 1,
+          'stats.mendicots': userMendicot ? 1 : 0,
+          'stats.tensCaptured': replay.scores.tensA,
+        },
+      }
+    );
+
+    return res.status(201).json({
+      match,
+      verifiedResult: replay.result,
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(409).json({ error: 'This match has already been saved.' });
+    }
+    return next(err);
+  }
+});
+
+router.get('/', requireAuth, async (req, res, next) => {
+  try {
+    const matches = await Match.find({ userId: req.user._id })
+      .sort({ createdAt: -1 })
+      .limit(25)
+      .select('-deal -moves');
+    return res.json({ matches });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+export default router;
