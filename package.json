@@ -3,7 +3,8 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "build": "npm install --prefix server && npm install --prefix client && npm run build --prefix client",
+    "postinstall": "node -e \"const fs=require('fs'); const shouldBuild=process.env.RENDER||process.env.CI; if(shouldBuild && !process.env.MENDICOT_BUILDING && fs.existsSync('client/package.json')){process.env.MENDICOT_BUILDING='1'; const cmd=process.platform==='win32'?'npm.cmd':'npm'; require('child_process').execSync(cmd+' run build',{stdio:'inherit',env:process.env});}\"",
+    "build": "npm install --prefix server && npm install --include=dev --prefix client && npm run build --prefix client",
     "start": "npm start --prefix server"
   }
 }
