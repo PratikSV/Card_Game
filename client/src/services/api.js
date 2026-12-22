@@ -69,12 +69,12 @@ export const api = {
     request('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) =>
     request('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
-  me: () => request('/api/auth/me'),
+  me: () => request('/api/auth/me', { cache: 'no-store' }),
   deleteMe: () => request('/api/auth/me', { method: 'DELETE' }),
   saveMatch: (payload) =>
     request('/api/matches', { method: 'POST', body: JSON.stringify(payload) }),
-  getMatches: () => request('/api/matches'),
-  getLeaderboard: () => request('/api/leaderboard'),
+  getMatches: () => request('/api/matches', { cache: 'no-store' }),
+  getLeaderboard: () => request('/api/leaderboard', { cache: 'no-store' }),
   createRoom: (payload = {}) =>
     request('/api/rooms', { method: 'POST', body: JSON.stringify(payload) }),
   joinRoom: (code) =>

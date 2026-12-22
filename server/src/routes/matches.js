@@ -52,6 +52,9 @@ router.post('/', requireAuth, async (req, res, next) => {
     // Never trust client result — replay every move on the server
     const replay = replayMatch({ deal, startingLeader, moves });
     if (!replay.valid) {
+      console.warn(
+        `[Match] Rejected solo match for user=${req.user.username} (${req.user._id}): ${replay.error}`
+      );
       return res.status(400).json({
         error: `Match verification failed: ${replay.error}`,
       });
@@ -102,6 +105,10 @@ router.post('/', requireAuth, async (req, res, next) => {
         },
       },
       { new: true }
+    );
+
+    console.log(
+      `[Match] Saved solo match for user=${req.user.username} (${req.user._id}) — winner=Team ${replay.result.winner}, mendicot=${userMendicot}, wins=${updatedUser?.stats?.wins ?? 0}, score=${updatedUser?.stats?.score ?? 0}`
     );
 
     return res.status(201).json({

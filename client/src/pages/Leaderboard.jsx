@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Trophy, Info } from 'lucide-react';
 import { api } from '../services/api.js';
 
@@ -7,41 +7,53 @@ export default function Leaderboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
+  const loadLeaderboard = useCallback(() => {
+    setLoading(true);
+    setError('');
     api
       .getLeaderboard()
       .then((data) => {
-        if (active) setEntries(data.leaderboard || []);
+        setEntries(data.leaderboard || []);
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Could not load leaderboard.');
+        setError(err.message || 'Could not load leaderboard.');
       })
       .finally(() => {
-        if (active) setLoading(false);
+        setLoading(false);
       });
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    loadLeaderboard();
+  }, [loadLeaderboard]);
 
   return (
     <div className="mx-auto max-w-4xl py-4 sm:py-8 space-y-4">
       <div className="rounded-3xl border border-[#D4AF37] bg-[#0F2922] p-6 sm:p-8 shadow-2xl">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-[#F59E0B] text-[#0B1120]">
-            <Trophy className="w-6 h-6" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-[#F59E0B] text-[#0B1120]">
+              <Trophy className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black text-[#F8FAFC]">Leaderboard</h1>
+              <p className="text-sm text-[#94A3B8]">Top players by wins, Mendicots &amp; score</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#F8FAFC]">Leaderboard</h1>
-            <p className="text-sm text-[#94A3B8]">Top Solo players by wins &amp; Mendicots</p>
-          </div>
+          <button
+            type="button"
+            onClick={loadLeaderboard}
+            disabled={loading}
+            className="min-h-[36px] rounded-lg border border-[#D4AF37]/40 bg-[#131C2E] px-3.5 py-1 text-xs font-bold text-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#0B1120] disabled:opacity-50 cursor-pointer transition-colors"
+          >
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
         </div>
 
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#D4AF37]/30 bg-[#0C1F1A] p-3 text-xs sm:text-sm text-[#94A3B8]">
           <Info className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" aria-hidden="true" />
           <span>
-            <strong className="text-[#F8FAFC]">Casual play only:</strong> Although the server replays every move to verify legality and scoring, the initial deal comes from the client and could theoretically be crafted.
+            <strong className="text-[#F8FAFC]">Casual play only:</strong> Although the server replays every Solo move to verify legality and scoring, the initial deal comes from the client and could theoretically be crafted.
           </span>
         </div>
 
@@ -50,17 +62,24 @@ export default function Leaderboard() {
         )}
 
         {error && (
-          <p
+          <div
             role="alert"
-            className="mt-6 rounded-xl bg-rose-950/70 border border-[#F43F5E]/60 p-3 text-sm text-rose-100"
+            className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-950/70 border border-[#F43F5E]/60 p-3 text-sm text-rose-100"
           >
-            {error}
-          </p>
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={loadLeaderboard}
+              className="rounded-lg bg-[#F59E0B] px-3 py-1 text-xs font-bold text-[#0B1120] hover:brightness-110 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
         )}
 
         {!loading && !error && entries.length === 0 && (
           <p className="mt-6 text-center text-sm text-[#94A3B8]">
-            No ranked Solo matches recorded yet. Be the first to win!
+            No ranked matches recorded yet. Be the first to win!
           </p>
         )}
 
@@ -75,6 +94,7 @@ export default function Leaderboard() {
                   <th className="px-3 py-3 text-right">Played</th>
                   <th className="px-3 py-3 text-right">Mendicots</th>
                   <th className="px-3 py-3 text-right">Tens</th>
+                  <th className="px-3 py-3 text-right">Score</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1E293B]">
@@ -91,6 +111,9 @@ export default function Leaderboard() {
                     </td>
                     <td className="px-3 py-3 text-right text-[#94A3B8]">
                       {row.stats?.tensCaptured ?? 0}
+                    </td>
+                    <td className="px-3 py-3 text-right font-bold text-emerald-400">
+                      {row.stats?.score ?? 0}
                     </td>
                   </tr>
                 ))}
