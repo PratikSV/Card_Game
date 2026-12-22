@@ -12,6 +12,7 @@ import { chooseBotMove } from '../game/bot.js';
 import { ACTION_TYPES, createIdleState, matchReducer } from '../game/reducer.js';
 import { useAuth } from './AuthContext.jsx';
 import { api } from '../services/api.js';
+import { playSound } from '../utils/soundManager.js';
 
 const STORAGE_KEY = 'mendicot_active_game_v1';
 const BOT_DELAY_MS = 600;
@@ -295,6 +296,7 @@ export function GameProvider({ children }) {
       setClientMatchId(newId);
       setSelectedMode(mode);
       setSaveStatus({ state: 'idle', message: '' });
+      playSound('cardShuffle');
 
       dispatch({
         type: ACTION_TYPES.START_MATCH,
@@ -306,6 +308,66 @@ export function GameProvider({ children }) {
     },
     [clearTimers, user?.username]
   );
+
+  // Trigger audio cues on gameplay state transitions
+  const prevAudioSnapRef = useRef({
+    moves: state.moves.length,
+    trump: state.trumpSuit,
+    tricks: state.completedTricks.length,
+    tens: state.scores.tensA + state.scores.tensB,
+    phase: state.phase,
+    matchKey: state.matchKey,
+  });
+
+  useEffect(() => {
+    const prev = prevAudioSnapRef.current;
+    const totalTens = state.scores.tensA + state.scores.tensB;
+    const isSameMatch = prev.matchKey === state.matchKey;
+
+    if (isSameMatch) {
+      if (state.moves.length > prev.moves) {
+        playSound('cardPlay');
+      }
+      if (!prev.trump && state.trumpSuit) {
+        playSound('trumpSet');
+      }
+      if (state.completedTricks.length > prev.tricks) {
+        if (totalTens > prev.tens) {
+          playSound('tenCaptured');
+        } else {
+          playSound('trickWin');
+        }
+      }
+      if (prev.phase !== 'finished' && state.phase === 'finished' && state.result) {
+        if (state.mode === 'solo' && state.result.winner !== 'A') {
+          playSound('gameLose');
+        } else if (state.result.isMendicot) {
+          playSound('mendicot');
+        } else {
+          playSound('gameWin');
+        }
+      }
+    }
+
+    prevAudioSnapRef.current = {
+      moves: state.moves.length,
+      trump: state.trumpSuit,
+      tricks: state.completedTricks.length,
+      tens: totalTens,
+      phase: state.phase,
+      matchKey: state.matchKey,
+    };
+  }, [
+    state.moves.length,
+    state.trumpSuit,
+    state.completedTricks.length,
+    state.scores.tensA,
+    state.scores.tensB,
+    state.phase,
+    state.result,
+    state.mode,
+    state.matchKey,
+  ]);
 
   const playCard = useCallback((seat, cardId) => {
     dispatch({

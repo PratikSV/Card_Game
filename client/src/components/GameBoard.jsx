@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   RotateCcw,
+  LogOut,
   Users,
   Bot,
   Trophy,
@@ -15,6 +16,7 @@ import { getLegalMoves } from '../game/engine.js';
 import { SEAT_LABELS, TEAMS, TEAM_LABELS } from '../game/constants.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useGame } from '../context/GameContext.jsx';
+import { playSound } from '../utils/soundManager.js';
 import ScoreBoard from './ScoreBoard.jsx';
 import TrickTable from './TrickTable.jsx';
 import Hand from './Hand.jsx';
@@ -39,6 +41,7 @@ export default function GameBoard() {
 
   const [showFriendsLobby, setShowFriendsLobby] = useState(false);
   const [confirmNewMatch, setConfirmNewMatch] = useState(false);
+  const [confirmLeaveMatch, setConfirmLeaveMatch] = useState(false);
   const clickLockRef = useRef(false);
 
   // Release click lock whenever turn/phase changes
@@ -79,6 +82,7 @@ export default function GameBoard() {
   );
 
   const handleStartCTA = () => {
+    playSound('uiClick');
     if (selectedMode === 'friends') {
       if (!user) {
         navigate('/login');
@@ -92,6 +96,7 @@ export default function GameBoard() {
   };
 
   const handleNewMatchClick = () => {
+    playSound('uiClick');
     if (hasActiveMatch) {
       setConfirmNewMatch(true);
     } else {
@@ -122,7 +127,10 @@ export default function GameBoard() {
             {/* Solo vs 3 Bots */}
             <button
               type="button"
-              onClick={() => setSelectedMode('solo')}
+              onClick={() => {
+                playSound('uiClick');
+                setSelectedMode('solo');
+              }}
               className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${selectedMode === 'solo'
                   ? 'border-[#D4AF37] bg-[#131C2E] shadow-[0_0_20px_rgba(245,158,11,0.2)] ring-1 ring-[#F59E0B]'
                   : 'border-[#1E293B] bg-[#0C1F1A] hover:border-[#D4AF37]/40'
@@ -141,7 +149,10 @@ export default function GameBoard() {
             {/* Pass-and-Play (4P) */}
             <button
               type="button"
-              onClick={() => setSelectedMode('pass_and_play')}
+              onClick={() => {
+                playSound('uiClick');
+                setSelectedMode('pass_and_play');
+              }}
               className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${selectedMode === 'pass_and_play'
                   ? 'border-[#D4AF37] bg-[#131C2E] shadow-[0_0_20px_rgba(245,158,11,0.2)] ring-1 ring-[#F59E0B]'
                   : 'border-[#1E293B] bg-[#0C1F1A] hover:border-[#D4AF37]/40'
@@ -187,7 +198,10 @@ export default function GameBoard() {
             ) : (
               <button
                 type="button"
-                onClick={() => setSelectedMode('friends')}
+                onClick={() => {
+                  playSound('uiClick');
+                  setSelectedMode('friends');
+                }}
                 className={`min-h-[120px] rounded-2xl border p-4 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${selectedMode === 'friends'
                     ? 'border-[#D4AF37] bg-[#131C2E] shadow-[0_0_20px_rgba(245,158,11,0.2)] ring-1 ring-[#F59E0B]'
                     : 'border-[#1E293B] bg-[#0C1F1A] hover:border-[#D4AF37]/40'
@@ -231,15 +245,70 @@ export default function GameBoard() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleNewMatchClick}
-          className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[#0B1120] shadow hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] cursor-pointer transition-all"
-        >
-          <RotateCcw className="w-4 h-4" aria-hidden="true" />
-          New Match
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              playSound('uiClick');
+              setConfirmNewMatch(false);
+              if (hasActiveMatch) {
+                setConfirmLeaveMatch(true);
+              } else {
+                resetToIdle();
+              }
+            }}
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#F43F5E]/50 bg-[#131C2E] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[#F8FAFC] hover:border-[#F43F5E] hover:bg-[#F43F5E]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E] cursor-pointer transition-all"
+          >
+            <LogOut className="w-4 h-4 text-[#F43F5E]" aria-hidden="true" />
+            Leave Match
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmLeaveMatch(false);
+              handleNewMatchClick();
+            }}
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[#0B1120] shadow hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] cursor-pointer transition-all"
+          >
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            New Match
+          </button>
+        </div>
       </div>
+
+      {/* Confirmation bar for Leave Match while game is in progress */}
+      {confirmLeaveMatch && (
+        <div
+          role="alertdialog"
+          aria-label="Confirm leave match"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F43F5E]/60 bg-[#131C2E] px-4 py-3 text-sm shadow-lg"
+        >
+          <span className="text-[#F8FAFC] font-medium">
+            Leave the current match and return to mode selection? Your progress will be cleared.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playSound('uiClick');
+                setConfirmLeaveMatch(false);
+                resetToIdle();
+              }}
+              className="min-h-[36px] rounded-lg bg-[#F43F5E] px-3.5 py-1 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
+            >
+              Yes, Leave Match
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmLeaveMatch(false)}
+              className="min-h-[36px] rounded-lg border border-[#1E293B] bg-[#0B141A] px-3.5 py-1 text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation bar for New Match while game is in progress */}
       {confirmNewMatch && (

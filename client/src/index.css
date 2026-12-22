@@ -69,6 +69,96 @@ body {
   }
 }
 
+.mendicot-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #0b1120;
+}
+
+.mendicot-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(15, 41, 34, 0.55) 0%, rgba(11, 17, 32, 0.85) 55%, #0b1120 100%),
+    radial-gradient(circle at 50% 18%, rgba(212, 175, 55, 0.1) 0%, transparent 45%);
+}
+
+.mendicot-float-card {
+  position: absolute;
+  border-radius: 12px;
+  background: rgba(15, 41, 34, 0.35);
+  border: 1.5px solid rgba(212, 175, 55, 0.24);
+  box-shadow: 0 0 24px rgba(212, 175, 55, 0.08);
+  color: rgba(212, 175, 55, 0.3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px;
+  will-change: transform;
+  animation: mendicotCardDrift linear infinite;
+}
+
+.mendicot-float-card .card-corner {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mendicot-float-card .card-corner.bottom {
+  align-self: flex-end;
+  transform: rotate(180deg);
+}
+
+.mendicot-float-card .card-center-suit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+  opacity: 0.7;
+  text-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+}
+
+.mendicot-float-suit {
+  position: absolute;
+  text-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+  will-change: transform, opacity;
+  animation: mendicotSuitFloat ease-in-out infinite;
+}
+
+@keyframes mendicotCardDrift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--start-rot, 0deg));
+  }
+  25% {
+    transform: translate3d(18px, -22px, 0) rotate(calc(var(--start-rot, 0deg) + 6deg));
+  }
+  50% {
+    transform: translate3d(0, -40px, 0) rotate(calc(var(--start-rot, 0deg) + 10deg));
+  }
+  75% {
+    transform: translate3d(-18px, -18px, 0) rotate(calc(var(--start-rot, 0deg) + 4deg));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--start-rot, 0deg));
+  }
+}
+
+@keyframes mendicotSuitFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(12px, -28px, 0) scale(1.12);
+    opacity: 1;
+  }
+}
+
 .animate-card-play {
   animation: card-play-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -92,7 +182,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-card-play,
   .animate-active-glow,
-  .confetti-piece {
+  .confetti-piece,
+  .mendicot-float-card,
+  .mendicot-float-suit {
     animation: none !important;
     transition: none !important;
   }

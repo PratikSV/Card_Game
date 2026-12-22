@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { SUIT_LABELS, SUIT_SYMBOLS, isRedSuit } from '../game/constants.js';
+import { playSound } from '../utils/soundManager.js';
 
 const Card = memo(function Card({
   card,
@@ -73,6 +74,11 @@ const Card = memo(function Card({
     return (
       <button
         type="button"
+        onMouseEnter={() => {
+          if (playable && !disabled) {
+            playSound('hoverTick');
+          }
+        }}
         onClick={() => {
           if (playable && !disabled) {
             onPlay(card.id);

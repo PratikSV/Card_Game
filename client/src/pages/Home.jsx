@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Play, BookOpen, Trophy, Users, Bot, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { playSound } from '../utils/soundManager.js';
 
 export default function Home() {
   const { user } = useAuth();
@@ -30,6 +31,7 @@ export default function Home() {
           <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
             <Link
               to="/play"
+              onClick={() => playSound('uiClick')}
               className="min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-7 py-3 text-base sm:text-lg font-extrabold text-[#0B1120] shadow-lg hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F59E0B]/50 transition-all"
             >
               <Play className="w-5 h-5 fill-current" aria-hidden="true" />

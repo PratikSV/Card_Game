@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getRoomSocket, emitWithAck } from '../services/socket.js';
 import { getLegalMoves } from '../game/engine.js';
 import { SEAT_LABELS, TEAMS, TEAM_LABELS } from '../game/constants.js';
+import { playSound } from '../utils/soundManager.js';
 import ScoreBoard from './ScoreBoard.jsx';
 import TrickTable from './TrickTable.jsx';
 import Hand from './Hand.jsx';
@@ -85,10 +86,32 @@ export default function FriendsLobby({ onBack }) {
     const handleRoomStarted = ({ room: startedRoom }) => {
       setRoom(startedRoom);
       setLoungeError('');
+      playSound('cardShuffle');
     };
+
+    const prevOnlineRef = { trickLen: 0, trump: null, phase: 'idle', tens: 0, tricks: 0 };
 
     const handleGameState = (nextGame) => {
       clickLockRef.current = false;
+      const trickLen = nextGame?.currentTrick?.length || 0;
+      const tens = (nextGame?.scores?.tensA || 0) + (nextGame?.scores?.tensB || 0);
+      const tricks = (nextGame?.scores?.tricksA || 0) + (nextGame?.scores?.tricksB || 0);
+
+      if (trickLen > prevOnlineRef.trickLen) {
+        playSound('cardPlay');
+      }
+      if (!prevOnlineRef.trump && nextGame?.trumpSuit) {
+        playSound('trumpSet');
+      }
+      if (tricks > prevOnlineRef.tricks) {
+        playSound(tens > prevOnlineRef.tens ? 'tenCaptured' : 'trickWin');
+      }
+      prevOnlineRef.trickLen = trickLen;
+      prevOnlineRef.trump = nextGame?.trumpSuit || null;
+      prevOnlineRef.phase = nextGame?.phase || 'idle';
+      prevOnlineRef.tens = tens;
+      prevOnlineRef.tricks = tricks;
+
       setGameState(nextGame);
       if (nextGame?.phase === 'finished') {
         refreshUser();
@@ -98,6 +121,19 @@ export default function FriendsLobby({ onBack }) {
     const handleMatchOver = (payload) => {
       setMatchOverData(payload);
       refreshUser();
+      if (payload?.winningTeam) {
+        setGameState((curr) => {
+          const myTeam = curr?.viewerTeam || (curr?.viewerSeat ? TEAMS[curr.viewerSeat] : null);
+          if (myTeam && myTeam !== payload.winningTeam) {
+            playSound('gameLose');
+          } else if (payload.isMendicot) {
+            playSound('mendicot');
+          } else {
+            playSound('gameWin');
+          }
+          return curr;
+        });
+      }
     };
 
     const handleConnectError = () => {

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Menu, X, LogOut, User, Sparkles } from 'lucide-react';
+import { Menu, X, LogOut, User, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { isMuted, subscribeMute, toggleMute } from '../utils/soundManager.js';
 
 const NAV_LINKS = [
   { to: '/play', label: 'Play' },
@@ -13,7 +14,10 @@ const NAV_LINKS = [
 export default function Navbar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [muted, setMuted] = useState(() => isMuted());
   const navigate = useNavigate();
+
+  useEffect(() => subscribeMute(setMuted), []);
 
   const handleLogout = () => {
     logout();
@@ -50,6 +54,19 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => toggleMute()}
+            aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+            title={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+            className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-[#1E293B] bg-[#131C2E] text-[#F59E0B] hover:border-[#D4AF37]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] cursor-pointer transition-colors"
+          >
+            {muted ? (
+              <VolumeX className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
           {user ? (
             <>
               <NavLink to="/profile" className={linkClass}>
@@ -83,16 +100,30 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          className="md:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-[#D4AF37]/40 text-[#F59E0B] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
-        >
-          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        {/* Mobile controls */}
+        <div className="md:hidden flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => toggleMute()}
+            aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-[#D4AF37]/40 text-[#F59E0B] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+          >
+            {muted ? (
+              <VolumeX className="w-5 h-5 text-[#94A3B8]" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-5 h-5" aria-hidden="true" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-[#D4AF37]/40 text-[#F59E0B] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+          >
+            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu */}
