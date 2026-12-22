@@ -1,3 +1,6 @@
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -9,10 +12,18 @@ import roomsRouter from './routes/rooms.js';
 import { apiLimiter } from './middleware/rateLimiters.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
+
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    })
+  );
   app.use(
     cors({
       origin: process.env.CLIENT_ORIGIN
@@ -33,6 +44,26 @@ export function createApp() {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found' });
   });
+
+  // Serve built React frontend in production / Render single-service deployment
+  if (fs.existsSync(CLIENT_DIST)) {
+    app.use(express.static(CLIENT_DIST));
+
+    // Express 4 & 5 safe SPA fallback for React Router routes
+    app.use((req, res, next) => {
+      if (req.method !== 'GET') return next();
+      if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) return next();
+      return res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.json({
+        ok: true,
+        service: 'mendicot-server',
+        message: 'API is running. Build client/dist to serve the frontend here.',
+      });
+    });
+  }
 
   app.use(errorHandler);
   return app;

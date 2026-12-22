@@ -1,4 +1,12 @@
-const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const isProdHost =
+  typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1';
+const BASE_URL =
+  isProdHost && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawApiUrl)
+    ? ''
+    : rawApiUrl;
 
 const TOKEN_KEY = 'mendicot_token';
 

@@ -1,7 +1,15 @@
 import { io } from 'socket.io-client';
 import { getStoredToken } from './api.js';
 
-const SOCKET_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') || undefined;
+const rawSocketUrl = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const isProdHost =
+  typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1';
+const SOCKET_URL =
+  isProdHost && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawSocketUrl)
+    ? undefined
+    : rawSocketUrl || undefined;
 
 let socketInstance = null;
 
