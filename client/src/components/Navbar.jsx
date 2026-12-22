@@ -22,25 +22,25 @@ export default function Navbar() {
   };
 
   const linkClass = ({ isActive }) =>
-    `min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531] ${
+    `min-h-[38px] inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${
       isActive
-        ? 'bg-[#FFC531] text-[#111827]'
-        : 'text-[#FFF8E7] hover:bg-white/10'
+        ? 'bg-[#F59E0B] text-[#0B1120] font-bold shadow-sm'
+        : 'text-[#F8FAFC]/85 hover:text-[#F8FAFC] hover:bg-white/5'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#FFC531]/30 bg-[#1B1464]/90 backdrop-blur-md">
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-40 border-b border-[#D4AF37]/25 bg-[#0B1120]/90 backdrop-blur-md">
+      <div className="mx-auto max-w-6xl px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
         <Link
           to="/"
           onClick={() => setOpen(false)}
-          className="inline-flex items-center gap-2 font-black text-lg sm:text-xl tracking-tight text-[#FFC531] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531] rounded-lg px-1"
+          className="inline-flex items-center gap-2 font-black text-lg sm:text-xl tracking-tight text-[#F59E0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] rounded-lg px-1 shrink-0"
         >
           <Sparkles className="w-5 h-5" aria-hidden="true" />
           <span>Mendicot</span>
         </Link>
 
-        {/* Desktop nav */}
+        {/* Centered Desktop nav */}
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
           {NAV_LINKS.map((item) => (
             <NavLink key={item.to} to={item.to} className={linkClass}>
@@ -49,7 +49,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-2 shrink-0">
           {user ? (
             <>
               <NavLink to="/profile" className={linkClass}>
@@ -59,7 +59,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold text-[#FFF8E7] border border-white/25 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531] cursor-pointer"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#F8FAFC] border border-[#1E293B] bg-[#131C2E] hover:border-[#D4AF37]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] cursor-pointer transition-colors"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 Log out
@@ -69,13 +69,13 @@ export default function Navbar() {
             <>
               <Link
                 to="/login"
-                className="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-bold text-[#FFF8E7] border border-white/25 hover:bg-white/10"
+                className="min-h-[38px] inline-flex items-center px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#F8FAFC] border border-[#1E293B] bg-[#131C2E] hover:border-[#D4AF37]/60 transition-colors"
               >
                 Log in
               </Link>
               <Link
                 to="/register"
-                className="min-h-[40px] inline-flex items-center px-4 py-1.5 rounded-lg text-sm font-extrabold bg-[#FF9F1C] text-[#111827] hover:brightness-110"
+                className="min-h-[38px] inline-flex items-center px-4 py-1.5 rounded-lg text-sm font-bold bg-[#F59E0B] text-[#0B1120] hover:brightness-110 transition-all"
               >
                 Sign up
               </Link>
@@ -89,7 +89,7 @@ export default function Navbar() {
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-label={open ? 'Close menu' : 'Open menu'}
-          className="md:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-[#FFC531]/50 text-[#FFC531] hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]"
+          className="md:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-[#D4AF37]/40 text-[#F59E0B] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
         >
           {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -99,7 +99,7 @@ export default function Navbar() {
       {open && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-[#FFC531]/25 bg-[#1B1464] px-3 pb-4 pt-2 flex flex-col gap-1.5"
+          className="md:hidden border-t border-[#D4AF37]/20 bg-[#0B1120] px-3 pb-4 pt-2 flex flex-col gap-1.5"
         >
           {NAV_LINKS.map((item) => (
             <NavLink
@@ -111,7 +111,7 @@ export default function Navbar() {
               {item.label}
             </NavLink>
           ))}
-          <div className="my-1 border-t border-white/15" />
+          <div className="my-1 border-t border-[#1E293B]" />
           {user ? (
             <>
               <NavLink
@@ -125,7 +125,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold text-[#FFF8E7] border border-white/25 hover:bg-white/10 text-left"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-[#F8FAFC] border border-[#1E293B] bg-[#131C2E] hover:border-[#D4AF37]/60 text-left"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 Log out
@@ -136,14 +136,14 @@ export default function Navbar() {
               <Link
                 to="/login"
                 onClick={() => setOpen(false)}
-                className="min-h-[44px] inline-flex items-center justify-center rounded-lg text-sm font-bold text-[#FFF8E7] border border-white/25 hover:bg-white/10"
+                className="min-h-[44px] inline-flex items-center justify-center rounded-lg text-sm font-semibold text-[#F8FAFC] border border-[#1E293B] bg-[#131C2E]"
               >
                 Log in
               </Link>
               <Link
                 to="/register"
                 onClick={() => setOpen(false)}
-                className="min-h-[44px] inline-flex items-center justify-center rounded-lg text-sm font-extrabold bg-[#FF9F1C] text-[#111827]"
+                className="min-h-[44px] inline-flex items-center justify-center rounded-lg text-sm font-bold bg-[#F59E0B] text-[#0B1120]"
               >
                 Sign up
               </Link>

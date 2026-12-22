@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { PartyPopper, Trophy } from 'lucide-react';
 
-const COLORS = ['#FFC531', '#22D3EE', '#FF4D8D', '#FF9F1C', '#FFF8E7'];
+const COLORS = ['#F59E0B', '#D4AF37', '#22D3EE', '#F43F5E', '#F8FAFC'];
 
 const PIECES = Array.from({ length: 24 }, (_, idx) => ({
   id: idx,
@@ -33,7 +33,7 @@ const Celebration = memo(function Celebration({ isMendicot, winnerLabel }) {
       <div
         role="status"
         aria-live="polite"
-        className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#FFC531] px-4 py-1.5 text-sm font-black text-[#111827] shadow-lg"
+        className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#F59E0B] px-4 py-1.5 text-sm font-black text-[#0B1120] shadow-lg"
       >
         <PartyPopper className="w-4 h-4" aria-hidden="true" />
         <span>MENDICOT (COAT)! {winnerLabel} captured all 4 Tens!</span>

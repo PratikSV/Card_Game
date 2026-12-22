@@ -42,24 +42,29 @@ export default function Register() {
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-12">
-      <div className="rounded-3xl border-4 border-[#FFC531] bg-[#0F766E] p-6 sm:p-8 shadow-2xl">
+      <div className="rounded-3xl border border-[#D4AF37] bg-[#0F2922] p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center gap-2.5 mb-2">
-          <div className="p-2 rounded-xl bg-[#FFC531] text-[#111827]">
+          <div className="p-2 rounded-xl bg-[#F59E0B] text-[#0B1120]">
             <UserPlus className="w-5 h-5" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-black text-[#FFF8E7]">Create Account</h1>
+          <h1 className="text-2xl font-black text-[#F8FAFC]">Create Account</h1>
         </div>
-        <p className="text-sm text-[#FFF8E7]/85">Track your Solo wins, Mendicots, and history.</p>
+        <p className="text-sm text-[#94A3B8]">
+          Track your Solo wins, Mendicots, and match history.
+        </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div role="alert" className="rounded-xl bg-rose-950/80 border border-rose-400 px-3 py-2 text-sm text-rose-100">
+            <div
+              role="alert"
+              className="rounded-xl bg-rose-950/70 border border-[#F43F5E]/60 px-3 py-2 text-sm text-rose-100"
+            >
               {error}
             </div>
           )}
 
           <div>
-            <label htmlFor="reg-username" className="block text-sm font-bold mb-1">
+            <label htmlFor="reg-username" className="block text-sm font-semibold text-[#F8FAFC] mb-1.5">
               Username
             </label>
             <input
@@ -71,12 +76,12 @@ export default function Register() {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl bg-[#FFF8E7] px-3.5 py-2 text-[#111827] font-medium focus:outline-none focus:ring-3 focus:ring-[#FFC531]"
+              className="w-full min-h-[44px] rounded-xl border border-[#1E293B] bg-[#0B141A] px-3.5 py-2 text-[#F8FAFC] font-medium focus:outline-none focus:ring-2 focus:ring-[#F59E0B] focus:border-[#F59E0B]"
             />
           </div>
 
           <div>
-            <label htmlFor="reg-email" className="block text-sm font-bold mb-1">
+            <label htmlFor="reg-email" className="block text-sm font-semibold text-[#F8FAFC] mb-1.5">
               Email
             </label>
             <input
@@ -86,12 +91,12 @@ export default function Register() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl bg-[#FFF8E7] px-3.5 py-2 text-[#111827] font-medium focus:outline-none focus:ring-3 focus:ring-[#FFC531]"
+              className="w-full min-h-[44px] rounded-xl border border-[#1E293B] bg-[#0B141A] px-3.5 py-2 text-[#F8FAFC] font-medium focus:outline-none focus:ring-2 focus:ring-[#F59E0B] focus:border-[#F59E0B]"
             />
           </div>
 
           <div>
-            <label htmlFor="reg-password" className="block text-sm font-bold mb-1">
+            <label htmlFor="reg-password" className="block text-sm font-semibold text-[#F8FAFC] mb-1.5">
               Password
             </label>
             <input
@@ -102,22 +107,22 @@ export default function Register() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl bg-[#FFF8E7] px-3.5 py-2 text-[#111827] font-medium focus:outline-none focus:ring-3 focus:ring-[#FFC531]"
+              className="w-full min-h-[44px] rounded-xl border border-[#1E293B] bg-[#0B141A] px-3.5 py-2 text-[#F8FAFC] font-medium focus:outline-none focus:ring-2 focus:ring-[#F59E0B] focus:border-[#F59E0B]"
             />
-            <p className="mt-1 text-xs text-[#FFF8E7]/75">At least 8 characters.</p>
+            <p className="mt-1 text-xs text-[#94A3B8]">At least 8 characters.</p>
           </div>
 
-          <label className="flex items-start gap-2.5 rounded-xl bg-[#111827]/40 p-3 border border-white/15 cursor-pointer">
+          <label className="flex items-start gap-2.5 rounded-xl bg-[#0C1F1A] p-3 border border-[#1E293B] cursor-pointer">
             <input
               type="checkbox"
               checked={termsAccepted}
               onChange={(e) => setTermsAccepted(e.target.checked)}
               required
-              className="mt-0.5 w-4 h-4 accent-[#FF9F1C]"
+              className="mt-0.5 w-4 h-4 accent-[#F59E0B]"
             />
-            <span className="text-xs sm:text-sm text-[#FFF8E7]/95">
+            <span className="text-xs sm:text-sm text-[#F8FAFC]">
               I have read and agree to the{' '}
-              <Link to="/terms" className="font-bold text-[#FFC531] underline">
+              <Link to="/terms" className="font-semibold text-[#F59E0B] hover:underline">
                 Terms and Conditions
               </Link>{' '}
               (v{TERMS_VERSION}).
@@ -127,15 +132,15 @@ export default function Register() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[48px] rounded-xl bg-[#FF9F1C] px-5 py-2.5 text-base font-black text-[#111827] shadow-lg hover:brightness-110 disabled:opacity-60 cursor-pointer"
+            className="w-full min-h-[48px] rounded-xl bg-[#F59E0B] px-5 py-2.5 text-base font-extrabold text-[#0B1120] shadow-lg hover:brightness-110 disabled:opacity-60 cursor-pointer transition-all"
           >
             {submitting ? 'Creating account...' : 'Sign up'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#FFF8E7]/85">
+        <p className="mt-5 text-center text-sm text-[#94A3B8]">
           Already have an account?{' '}
-          <Link to="/login" className="font-bold text-[#FFC531] underline">
+          <Link to="/login" className="font-semibold text-[#F59E0B] hover:underline">
             Log in
           </Link>
         </p>

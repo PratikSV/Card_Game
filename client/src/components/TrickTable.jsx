@@ -12,17 +12,17 @@ const SeatBadge = memo(function SeatBadge({
 }) {
   const team = TEAMS[seat];
   const isTeamA = team === 'A';
-  const teamBorder = isTeamA ? 'border-[#22D3EE]' : 'border-[#FF4D8D]';
-  const teamText = isTeamA ? 'text-[#22D3EE]' : 'text-[#FF4D8D]';
+  const teamBorder = isTeamA ? 'border-[#22D3EE]/60' : 'border-[#F43F5E]/60';
+  const teamText = isTeamA ? 'text-[#22D3EE]' : 'text-[#F43F5E]';
 
   return (
     <div
-      className={`rounded-xl border-2 px-2.5 py-1.5 sm:px-3 sm:py-2 bg-[#111827]/75 transition-all ${teamBorder} ${
+      className={`rounded-xl border px-2.5 py-1.5 sm:px-3 sm:py-2 bg-[#131C2E] transition-all ${teamBorder} ${
         isActive ? 'animate-active-glow scale-[1.03]' : ''
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={`inline-flex items-center gap-1 text-xs font-extrabold ${teamText}`}>
+        <span className={`inline-flex items-center gap-1 text-xs font-bold ${teamText}`}>
           {isTeamA ? (
             <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
           ) : (
@@ -31,17 +31,17 @@ const SeatBadge = memo(function SeatBadge({
           <span className="truncate max-w-[96px] sm:max-w-[140px]">{name}</span>
         </span>
         {isActive && (
-          <span className="rounded bg-[#FFC531] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#111827]">
+          <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-black uppercase text-[#0B1120]">
             Turn
           </span>
         )}
         {!isActive && isWinner && (
-          <span className="rounded bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-[#111827]">
+          <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-black uppercase text-[#0B1120]">
             Won
           </span>
         )}
       </div>
-      <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#FFF8E7]/80">
+      <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
         <span>
           {SEAT_LABELS[seat]} • Team {team}
         </span>
@@ -75,7 +75,7 @@ const TrickTable = memo(function TrickTable({
       return (
         <div
           aria-hidden="true"
-          className="w-14 h-[5.25rem] sm:w-16 sm:h-24 rounded-xl border-2 border-dashed border-[#FFF8E7]/25 bg-black/10 flex items-center justify-center text-[10px] font-bold uppercase text-[#FFF8E7]/45"
+          className="w-14 h-[5.25rem] sm:w-16 sm:h-24 rounded-xl border-2 border-dashed border-[#D4AF37]/25 bg-[#0C1F1A]/70 flex items-center justify-center text-[10px] font-bold uppercase text-[#94A3B8]/60"
         >
           {SEAT_LABELS[seat][0]}
         </div>
@@ -91,7 +91,7 @@ const TrickTable = memo(function TrickTable({
           highlightTen={card.isTen}
         />
         {winningSeat === seat && (
-          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#FFC531] px-2 py-0.5 text-[10px] font-black text-[#111827] shadow">
+          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-black text-[#0B1120] shadow">
             WIN
           </span>
         )}
@@ -100,11 +100,11 @@ const TrickTable = memo(function TrickTable({
   };
 
   return (
-    <div className="relative w-full rounded-3xl border-4 border-[#FFC531] bg-[#0F766E] p-3 sm:p-5 shadow-2xl">
-      {/* Subtle radial sheen on table */}
+    <div className="relative w-full rounded-3xl border border-[#D4AF37] bg-[#0F2922] p-3 sm:p-5 shadow-2xl">
+      {/* Subtle radial sheen on emerald felt */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[20px] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.12)_0%,transparent_65%)]"
+        className="pointer-events-none absolute inset-0 rounded-3xl bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.08)_0%,transparent_65%)]"
       />
 
       <div className="relative z-10 flex flex-col items-center gap-2 sm:gap-3">
@@ -138,19 +138,19 @@ const TrickTable = memo(function TrickTable({
             {renderSlot('west')}
             <div className="flex flex-col items-center justify-center text-center px-1">
               {trumpJustSetInTrick && trumpSuit ? (
-                <div className="rounded-lg bg-[#FFC531] px-2 py-1 text-[10px] sm:text-xs font-black text-[#111827] shadow animate-card-play">
+                <div className="rounded-lg bg-[#F59E0B] px-2 py-1 text-[10px] sm:text-xs font-black text-[#0B1120] shadow animate-card-play">
                   Hukum!{' '}
-                  <span className={trumpRed ? 'text-[#D7263D]' : 'text-[#111827]'}>
+                  <span className={trumpRed ? 'text-[#DC2626]' : 'text-[#0F172A]'}>
                     {SUIT_SYMBOLS[trumpSuit]}
                   </span>
                 </div>
               ) : phase === 'trick_end' && lastTrick ? (
-                <div className="rounded-lg bg-[#111827]/80 border border-[#FFC531] px-2 py-1 text-[10px] sm:text-xs font-bold text-[#FFC531]">
+                <div className="rounded-lg bg-[#131C2E] border border-[#D4AF37] px-2 py-1 text-[10px] sm:text-xs font-bold text-[#F59E0B]">
                   {playerNames[lastTrick.winner]} takes trick
                 </div>
               ) : (
-                <div className="w-9 h-9 rounded-full border border-[#FFC531]/40 bg-[#111827]/30 flex items-center justify-center">
-                  <Crown className="w-4 h-4 text-[#FFC531]/80" aria-hidden="true" />
+                <div className="w-9 h-9 rounded-full border border-[#D4AF37]/40 bg-[#0C1F1A] flex items-center justify-center">
+                  <Crown className="w-4 h-4 text-[#F59E0B]/80" aria-hidden="true" />
                 </div>
               )}
             </div>

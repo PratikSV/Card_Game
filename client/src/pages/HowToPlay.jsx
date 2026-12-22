@@ -16,41 +16,44 @@ const RULES = [
 export default function HowToPlay() {
   return (
     <div className="mx-auto max-w-3xl py-4 sm:py-8 space-y-6">
-      <div className="rounded-3xl border-4 border-[#FFC531] bg-[#0F766E] p-6 sm:p-8 shadow-2xl">
+      <div className="rounded-3xl border border-[#D4AF37] bg-[#0F2922] p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-[#FFC531] text-[#111827]">
+          <div className="p-2.5 rounded-xl bg-[#F59E0B] text-[#0B1120]">
             <BookOpen className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#FFF8E7]">How to Play Mendicot</h1>
-            <p className="text-sm text-[#FFF8E7]/85">Classic 4-player partnership rules</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-[#F8FAFC]">How to Play Mendicot</h1>
+            <p className="text-sm text-[#94A3B8]">Classic 4-player partnership rules</p>
           </div>
         </div>
 
-        <ol className="mt-6 space-y-3 list-decimal list-inside text-sm sm:text-base text-[#FFF8E7]/95 leading-relaxed">
+        <ol className="mt-6 space-y-3 list-decimal list-inside text-sm sm:text-base text-[#F8FAFC] leading-relaxed">
           {RULES.map((rule, i) => (
-            <li key={i} className="rounded-xl bg-[#111827]/45 px-4 py-3 border border-white/10">
+            <li
+              key={i}
+              className="rounded-xl bg-[#0C1F1A] px-4 py-3 border border-[#D4AF37]/20"
+            >
               {rule}
             </li>
           ))}
         </ol>
 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl border-2 border-[#22D3EE] bg-[#111827]/60 p-4">
-            <div className="flex items-center gap-1.5 font-extrabold text-[#22D3EE]">
+          <div className="rounded-xl border border-[#22D3EE]/60 bg-[#131C2E] p-4">
+            <div className="flex items-center gap-1.5 font-bold text-[#22D3EE]">
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               Team A — Cyan
             </div>
-            <p className="mt-1 text-xs sm:text-sm text-[#FFF8E7]/85">
+            <p className="mt-1 text-xs sm:text-sm text-[#94A3B8]">
               North &amp; South sit opposite each other and share captured Tens and tricks.
             </p>
           </div>
-          <div className="rounded-xl border-2 border-[#FF4D8D] bg-[#111827]/60 p-4">
-            <div className="flex items-center gap-1.5 font-extrabold text-[#FF4D8D]">
+          <div className="rounded-xl border border-[#F43F5E]/60 bg-[#131C2E] p-4">
+            <div className="flex items-center gap-1.5 font-bold text-[#F43F5E]">
               <Shield className="w-4 h-4" aria-hidden="true" />
-              Team B — Hot Pink
+              Team B — Rose
             </div>
-            <p className="mt-1 text-xs sm:text-sm text-[#FFF8E7]/85">
+            <p className="mt-1 text-xs sm:text-sm text-[#94A3B8]">
               East &amp; West sit opposite each other and compete against Team A.
             </p>
           </div>
@@ -59,7 +62,7 @@ export default function HowToPlay() {
         <div className="mt-6 flex justify-center">
           <Link
             to="/play"
-            className="min-h-[48px] inline-flex items-center gap-2 rounded-xl bg-[#FF9F1C] px-7 py-3 text-base font-black text-[#111827] shadow-lg hover:brightness-110"
+            className="min-h-[48px] inline-flex items-center gap-2 rounded-xl bg-[#F59E0B] px-7 py-3 text-base font-extrabold text-[#0B1120] shadow-lg hover:brightness-110 transition-all"
           >
             <Play className="w-5 h-5 fill-current" aria-hidden="true" />
             Jump into a Match

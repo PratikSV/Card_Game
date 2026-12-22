@@ -27,24 +27,29 @@ export default function Login() {
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-12">
-      <div className="rounded-3xl border-4 border-[#FFC531] bg-[#0F766E] p-6 sm:p-8 shadow-2xl">
+      <div className="rounded-3xl border border-[#D4AF37] bg-[#0F2922] p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center gap-2.5 mb-2">
-          <div className="p-2 rounded-xl bg-[#FFC531] text-[#111827]">
+          <div className="p-2 rounded-xl bg-[#F59E0B] text-[#0B1120]">
             <LogIn className="w-5 h-5" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-black text-[#FFF8E7]">Log in</h1>
+          <h1 className="text-2xl font-black text-[#F8FAFC]">Log in</h1>
         </div>
-        <p className="text-sm text-[#FFF8E7]/85">Welcome back! Sign in to save your Solo stats.</p>
+        <p className="text-sm text-[#94A3B8]">
+          Welcome back! Sign in to save your Solo stats &amp; play with friends.
+        </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div role="alert" className="rounded-xl bg-rose-950/80 border border-rose-400 px-3 py-2 text-sm text-rose-100">
+            <div
+              role="alert"
+              className="rounded-xl bg-rose-950/70 border border-[#F43F5E]/60 px-3 py-2 text-sm text-rose-100"
+            >
               {error}
             </div>
           )}
 
           <div>
-            <label htmlFor="login-email" className="block text-sm font-bold mb-1">
+            <label htmlFor="login-email" className="block text-sm font-semibold text-[#F8FAFC] mb-1.5">
               Email
             </label>
             <input
@@ -54,12 +59,12 @@ export default function Login() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl bg-[#FFF8E7] px-3.5 py-2 text-[#111827] font-medium focus:outline-none focus:ring-3 focus:ring-[#FFC531]"
+              className="w-full min-h-[44px] rounded-xl border border-[#1E293B] bg-[#0B141A] px-3.5 py-2 text-[#F8FAFC] placeholder-[#94A3B8]/50 font-medium focus:outline-none focus:ring-2 focus:ring-[#F59E0B] focus:border-[#F59E0B]"
             />
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-sm font-bold mb-1">
+            <label htmlFor="login-password" className="block text-sm font-semibold text-[#F8FAFC] mb-1.5">
               Password
             </label>
             <input
@@ -69,22 +74,22 @@ export default function Login() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl bg-[#FFF8E7] px-3.5 py-2 text-[#111827] font-medium focus:outline-none focus:ring-3 focus:ring-[#FFC531]"
+              className="w-full min-h-[44px] rounded-xl border border-[#1E293B] bg-[#0B141A] px-3.5 py-2 text-[#F8FAFC] placeholder-[#94A3B8]/50 font-medium focus:outline-none focus:ring-2 focus:ring-[#F59E0B] focus:border-[#F59E0B]"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[48px] rounded-xl bg-[#FF9F1C] px-5 py-2.5 text-base font-black text-[#111827] shadow-lg hover:brightness-110 disabled:opacity-60 cursor-pointer"
+            className="w-full min-h-[48px] rounded-xl bg-[#F59E0B] px-5 py-2.5 text-base font-extrabold text-[#0B1120] shadow-lg hover:brightness-110 disabled:opacity-60 cursor-pointer transition-all"
           >
             {submitting ? 'Logging in...' : 'Log in'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#FFF8E7]/85">
+        <p className="mt-5 text-center text-sm text-[#94A3B8]">
           New to Mendicot?{' '}
-          <Link to="/register" className="font-bold text-[#FFC531] underline">
+          <Link to="/register" className="font-semibold text-[#F59E0B] hover:underline">
             Create an account
           </Link>
         </p>

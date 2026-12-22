@@ -21,9 +21,9 @@ const Card = memo(function Card({
     return (
       <div
         aria-hidden="true"
-        className={`${sizeClasses} shrink-0 border-2 border-[#FFC531]/80 bg-gradient-to-br from-[#2D0A4E] via-[#1B1464] to-[#0F766E] shadow-md flex items-center justify-center`}
+        className={`${sizeClasses} shrink-0 border border-[#D4AF37]/70 bg-gradient-to-br from-[#0B1120] via-[#131C2E] to-[#0F2922] shadow-md flex items-center justify-center`}
       >
-        <div className="w-3/4 h-3/4 rounded-md border border-[#FFC531]/50 flex items-center justify-center text-[#FFC531] text-xs font-bold">
+        <div className="w-3/4 h-3/4 rounded-md border border-[#D4AF37]/40 flex items-center justify-center text-[#F59E0B] text-xs font-bold">
           M
         </div>
       </div>
@@ -31,13 +31,14 @@ const Card = memo(function Card({
   }
 
   const red = isRedSuit(card.suit);
-  const suitColor = red ? 'text-[#D7263D]' : 'text-[#111827]';
+  const suitColor = red ? 'text-[#DC2626]' : 'text-[#0F172A]';
   const symbol = SUIT_SYMBOLS[card.suit];
   const label = `${card.rank} of ${SUIT_LABELS[card.suit]}${card.isTen ? ' (Ten / Mendi)' : ''}`;
 
-  const interactiveClasses = playable && !disabled
-    ? 'cursor-pointer hover:-translate-y-2 hover:shadow-xl active:scale-95 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#FFC531] ring-1 ring-[#FFC531]/60'
-    : 'opacity-70 cursor-default';
+  const interactiveClasses =
+    playable && !disabled
+      ? 'cursor-pointer hover:-translate-y-2 hover:shadow-xl active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ring-1 ring-[#F59E0B]/60'
+      : 'opacity-65 cursor-default';
 
   const content = (
     <>
@@ -50,7 +51,7 @@ const Card = memo(function Card({
           {symbol}
         </span>
         {card.isTen && (
-          <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider px-1 rounded bg-[#FFC531] text-[#111827]">
+          <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider px-1 rounded bg-[#F59E0B] text-[#0B1120]">
             10
           </span>
         )}
@@ -62,8 +63,8 @@ const Card = memo(function Card({
     </>
   );
 
-  const baseClasses = `${sizeClasses} shrink-0 select-none bg-[#FFF8E7] border-2 ${
-    highlightTen || card.isTen ? 'border-[#FFC531]' : 'border-amber-200/90'
+  const baseClasses = `${sizeClasses} shrink-0 select-none bg-[#FFFFFF] border ${
+    highlightTen || card.isTen ? 'border-2 border-[#F59E0B]' : 'border-slate-300'
   } p-1.5 flex flex-col justify-between shadow-md transition-transform duration-150 ${
     animateIn ? 'animate-card-play' : ''
   }`;

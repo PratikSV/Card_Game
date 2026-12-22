@@ -9,7 +9,8 @@ async function start() {
     console.warn('Warning: JWT_SECRET is not set. Set it in server/.env before running in production.');
   }
 
-  await connectDB(process.env.MONGODB_URI);
+  const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
+  await connectDB(mongoUri);
 
   const app = createApp();
   app.listen(PORT, () => {
