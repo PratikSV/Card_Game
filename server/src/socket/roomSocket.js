@@ -13,6 +13,7 @@ import {
   updatePlayerSocketId,
   beginAutomation,
   deleteActiveGame,
+  switchPlayerSeat,
 } from './roomManager.js';
 
 export function attachRoomSocket(io) {
@@ -120,6 +121,49 @@ export function attachRoomSocket(io) {
 
         const serialized = serializeRoom(room);
         io.to(roomCode).emit('room:updated', serialized);
+        if (typeof ack === 'function') ack({ ok: true, room: serialized });
+      } catch (err) {
+        if (typeof ack === 'function') ack({ ok: false, error: err.message });
+      }
+    });
+
+    socket.on('room:switch-team', async (payload = {}, ack) => {
+      try {
+        const roomCode = normalizeRoomCode(payload.roomCode || socket.data.roomCode);
+        const updated = await switchPlayerSeat({
+          roomCode,
+          userId,
+          targetSeatIndex: payload.targetSeatIndex,
+        });
+        io.to(roomCode).emit('room:updated', updated);
+        if (typeof ack === 'function') ack({ ok: true, room: updated });
+      } catch (err) {
+        if (typeof ack === 'function') ack({ ok: false, error: err.message });
+      }
+    });
+
+    socket.on('room:next-round', async (payload = {}, ack) => {
+      try {
+        const roomCode = normalizeRoomCode(payload.roomCode || socket.data.roomCode);
+        const room = await Room.findOne({ roomCode });
+        if (!room) throw new Error('Room not found');
+        if (room.hostId !== userId) throw new Error('Only the host can start the next round.');
+        if (room.status !== 'finished') throw new Error('Current round is still in progress.');
+
+        room.roundNumber = (room.roundNumber || 1) + 1;
+        room.matchSaved = false;
+        room.status = 'playing';
+
+        // Re-deal fresh round preserving roomCode, players, teams, and sessionScores
+        const live = startRoomMatch(io, room);
+        await room.save();
+
+        const serialized = serializeRoom(room);
+        io.to(roomCode).emit('room:updated', serialized);
+        io.to(roomCode).emit('room:started', { room: serialized });
+        broadcastGameState(io, live.room, live.gameState);
+        beginAutomation(io, roomCode);
+
         if (typeof ack === 'function') ack({ ok: true, room: serialized });
       } catch (err) {
         if (typeof ack === 'function') ack({ ok: false, error: err.message });

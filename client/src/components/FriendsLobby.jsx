@@ -271,6 +271,33 @@ export default function FriendsLobby({ onBack }) {
     }
   };
 
+  const handleSwitchTeam = async (targetSeatIndex) => {
+    setLoungeError('');
+    try {
+      const socket = getRoomSocket();
+      await emitWithAck(socket, 'room:switch-team', {
+        roomCode: room.roomCode,
+        targetSeatIndex,
+      });
+    } catch (err) {
+      setLoungeError(err.message || 'Could not switch teams.');
+    }
+  };
+
+  const handleNextRound = async () => {
+    setLoungeError('');
+    setBusy(true);
+    try {
+      const socket = getRoomSocket();
+      setMatchOverData(null);
+      await emitWithAck(socket, 'room:next-round', { roomCode: room.roomCode });
+    } catch (err) {
+      setLoungeError(err.message || 'Could not start next round.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleCopyCode = async () => {
     if (!room?.roomCode) return;
     try {
@@ -354,6 +381,7 @@ export default function FriendsLobby({ onBack }) {
           <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
             <span className="rounded-full border border-[#D4AF37]/40 bg-[#121A2B] px-3 py-1 text-[#F8FAFC]">
               Room <span className="font-mono text-[#F59E0B]">{room.roomCode}</span>
+              <span className="ml-2 text-[#94A3B8]">• Round {gameState.roundNumber || room.roundNumber || 1}</span>
             </span>
             {gameState.phase === 'playing' && (
               <span className="text-[#F59E0B]">
@@ -425,6 +453,9 @@ export default function FriendsLobby({ onBack }) {
                   (captured <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
                   <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>).
                 </p>
+                <p className="mt-1.5 text-xs font-semibold text-emerald-300/90">
+                  Loss recorded cleanly — no cold penalty applied.
+                </p>
               </>
             )}
 
@@ -435,6 +466,9 @@ export default function FriendsLobby({ onBack }) {
                   {gameState.scores.tensA} Tens
                 </div>
                 <div className="text-xs text-[#94A3B8]">{gameState.scores.tricksA} tricks</div>
+                <div className="mt-1 text-[11px] font-semibold text-[#F59E0B]">
+                  Session Wins: {room.sessionScores?.winsA ?? gameState.sessionScores?.winsA ?? 0}
+                </div>
               </div>
               <div className="rounded-xl border border-[#F43F5E]/50 bg-[#131C2E] p-3">
                 <div className="text-xs font-bold text-[#F43F5E] truncate">{teamBName}</div>
@@ -442,16 +476,35 @@ export default function FriendsLobby({ onBack }) {
                   {gameState.scores.tensB} Tens
                 </div>
                 <div className="text-xs text-[#94A3B8]">{gameState.scores.tricksB} tricks</div>
+                <div className="mt-1 text-[11px] font-semibold text-[#F59E0B]">
+                  Session Wins: {room.sessionScores?.winsB ?? gameState.sessionScores?.winsB ?? 0}
+                </div>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleLeaveRoom}
-              className="mt-6 min-h-[48px] rounded-xl bg-[#F59E0B] px-7 py-2.5 text-base font-extrabold text-[#0B1120] hover:brightness-110 cursor-pointer transition-all"
-            >
-              Back to Lobby
-            </button>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {room.hostId === userId ? (
+                <button
+                  type="button"
+                  onClick={handleNextRound}
+                  disabled={busy}
+                  className="min-h-[48px] rounded-xl bg-[#F59E0B] px-7 py-2.5 text-base font-extrabold text-[#0B1120] hover:brightness-110 disabled:opacity-60 cursor-pointer transition-all"
+                >
+                  {busy ? 'Dealing...' : `Play Next Round (Round ${(room.roundNumber || 1) + 1})`}
+                </button>
+              ) : (
+                <span className="inline-flex min-h-[48px] items-center rounded-xl border border-[#D4AF37]/40 bg-[#131C2E] px-5 py-2 text-sm font-semibold text-[#94A3B8]">
+                  Waiting for host to start next round...
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleLeaveRoom}
+                className="min-h-[48px] rounded-xl border border-[#1E293B] bg-[#131C2E] px-6 py-2.5 text-base font-bold text-[#F8FAFC] hover:border-[#D4AF37]/50 cursor-pointer transition-all"
+              >
+                Back to Lobby
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -526,9 +579,13 @@ export default function FriendsLobby({ onBack }) {
                 )}
               </div>
             </div>
-            <span className="rounded-full bg-[#121A2B] border border-[#1E293B] px-2.5 py-0.5 text-[11px] font-semibold text-[#94A3B8]">
-              Open
-            </span>
+            <button
+              type="button"
+              onClick={() => handleSwitchTeam(seatIdx)}
+              className="rounded-full bg-[#121A2B] border border-[#D4AF37]/40 px-3 py-1 text-[11px] font-bold text-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#0B1120] cursor-pointer transition-colors"
+            >
+              Move Here
+            </button>
           </div>
         );
       }

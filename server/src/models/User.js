@@ -36,6 +36,7 @@ const userSchema = new mongoose.Schema(
       losses: { type: Number, default: 0 },
       mendicots: { type: Number, default: 0 },
       tensCaptured: { type: Number, default: 0 },
+      score: { type: Number, default: 0 },
     },
   },
   { timestamps: true }

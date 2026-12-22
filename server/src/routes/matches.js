@@ -84,12 +84,13 @@ router.post('/', requireAuth, async (req, res, next) => {
       completedAt: new Date(),
     });
 
-    // Update authenticated user's stats (Solo player is always South -> Team A)
+    // Update authenticated user's stats (Solo player is always South -> Team A; NO cold penalty on loss!)
     const userWon = replay.result.winner === 'A';
     const userMendicot = userWon && replay.result.isMendicot;
+    const scoreDelta = userMendicot ? 25 : userWon ? 10 : 0;
 
-    await User.updateOne(
-      { _id: req.user._id },
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
       {
         $inc: {
           'stats.played': 1,
@@ -97,13 +98,17 @@ router.post('/', requireAuth, async (req, res, next) => {
           'stats.losses': userWon ? 0 : 1,
           'stats.mendicots': userMendicot ? 1 : 0,
           'stats.tensCaptured': replay.scores.tensA,
+          'stats.score': scoreDelta,
         },
-      }
+      },
+      { new: true }
     );
 
     return res.status(201).json({
       match,
       verifiedResult: replay.result,
+      updatedStats: updatedUser?.stats || null,
+      user: updatedUser ? updatedUser.toPublicJSON() : null,
     });
   } catch (err) {
     if (err?.code === 11000) {

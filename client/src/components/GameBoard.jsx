@@ -384,6 +384,9 @@ export default function GameBoard() {
                   (captured <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
                   <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>).
                 </p>
+                <p className="mt-1.5 text-xs font-semibold text-emerald-300/90">
+                  Loss recorded cleanly — no cold penalty applied.
+                </p>
               </>
             ) : (
               <>

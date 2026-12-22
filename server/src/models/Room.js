@@ -40,6 +40,19 @@ const roomSchema = new mongoose.Schema(
       enum: ['waiting', 'playing', 'finished'],
       default: 'waiting',
     },
+    roundNumber: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    sessionScores: {
+      winsA: { type: Number, default: 0 },
+      winsB: { type: Number, default: 0 },
+      mendicotsA: { type: Number, default: 0 },
+      mendicotsB: { type: Number, default: 0 },
+      tensA: { type: Number, default: 0 },
+      tensB: { type: Number, default: 0 },
+    },
     matchSaved: {
       type: Boolean,
       default: false,

@@ -46,6 +46,11 @@ const matchSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    roundNumber: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
     mode: {
       type: String,
       enum: ['solo', 'multiplayer'],
@@ -116,9 +121,9 @@ matchSchema.index(
   }
 );
 
-// Prevent duplicate multiplayer saves for the same roomCode
+// Prevent duplicate multiplayer saves for the same roomCode + roundNumber
 matchSchema.index(
-  { roomCode: 1, mode: 1 },
+  { roomCode: 1, mode: 1, roundNumber: 1 },
   {
     unique: true,
     partialFilterExpression: {

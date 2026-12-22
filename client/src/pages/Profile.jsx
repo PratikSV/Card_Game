@@ -13,24 +13,26 @@ export default function Profile() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
+  const loadMatches = () => {
+    setLoadingMatches(true);
+    setError('');
     refreshUser();
     api
       .getMatches()
       .then((data) => {
-        if (active) setMatches(data.matches || []);
+        setMatches(data.matches || []);
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Could not load match history.');
+        setError(err.message || 'Could not load match history.');
       })
       .finally(() => {
-        if (active) setLoadingMatches(false);
+        setLoadingMatches(false);
       });
-    return () => {
-      active = false;
-    };
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    loadMatches();
   }, [user?.id, refreshUser]);
 
   const handleDeleteAccount = async () => {
@@ -87,12 +89,13 @@ export default function Profile() {
           )}
         </div>
 
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-3">
           {[
-            { label: 'Played', value: stats.played, color: 'text-[#F8FAFC]' },
-            { label: 'Wins', value: stats.wins, color: 'text-[#22D3EE]' },
-            { label: 'Mendicots', value: stats.mendicots, color: 'text-[#F59E0B]' },
-            { label: 'Tens Won', value: stats.tensCaptured, color: 'text-[#F43F5E]' },
+            { label: 'Played', value: stats.played ?? 0, color: 'text-[#F8FAFC]' },
+            { label: 'Wins', value: stats.wins ?? 0, color: 'text-[#22D3EE]' },
+            { label: 'Mendicots', value: stats.mendicots ?? 0, color: 'text-[#F59E0B]' },
+            { label: 'Tens Won', value: stats.tensCaptured ?? 0, color: 'text-[#F43F5E]' },
+            { label: 'Score', value: stats.score ?? 0, color: 'text-emerald-400' },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -115,7 +118,18 @@ export default function Profile() {
         </div>
 
         {loadingMatches && <p className="text-sm text-[#94A3B8]">Loading matches...</p>}
-        {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+        {error && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F43F5E]/50 bg-rose-950/40 px-4 py-2.5 text-sm text-rose-200">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={loadMatches}
+              className="rounded-lg bg-[#F59E0B] px-3 py-1 text-xs font-bold text-[#0B1120] hover:brightness-110 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {!loadingMatches && matches.length === 0 && (
           <p className="text-sm text-[#94A3B8]">No saved matches yet. Go play one!</p>

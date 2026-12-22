@@ -65,6 +65,15 @@ export function serializeRoom(roomDoc) {
     roomCode: obj.roomCode,
     hostId: obj.hostId,
     status: obj.status,
+    roundNumber: obj.roundNumber || 1,
+    sessionScores: {
+      winsA: obj.sessionScores?.winsA || 0,
+      winsB: obj.sessionScores?.winsB || 0,
+      mendicotsA: obj.sessionScores?.mendicotsA || 0,
+      mendicotsB: obj.sessionScores?.mendicotsB || 0,
+      tensA: obj.sessionScores?.tensA || 0,
+      tensB: obj.sessionScores?.tensB || 0,
+    },
     gameConfig: {
       allowBots: Boolean(obj.gameConfig?.allowBots),
       trumpRule: obj.gameConfig?.trumpRule || 'cut_hukum',
@@ -108,6 +117,15 @@ export function buildGameViewForSeat(room, gameState, viewerUserId) {
 
   return {
     roomCode: room.roomCode,
+    roundNumber: room.roundNumber || 1,
+    sessionScores: room.sessionScores || {
+      winsA: 0,
+      winsB: 0,
+      mendicotsA: 0,
+      mendicotsB: 0,
+      tensA: 0,
+      tensB: 0,
+    },
     phase: gameState.phase,
     viewerSeat,
     viewerTeam: viewerPlayer ? viewerPlayer.team : null,
@@ -200,16 +218,36 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
   const losingPlayers = winningTeam === 'A' ? teamBPlayers : teamAPlayers;
 
   try {
-    // Atomic guard in MongoDB so stats & Match record are never double-saved
+    const roundNumber = room.roundNumber || 1;
+    // Atomic guard in MongoDB so stats & Match record are never double-saved for this round
     const lockedRoom = await Room.findOneAndUpdate(
-      { roomCode, matchSaved: { $ne: true } },
-      { $set: { matchSaved: true, status: 'finished' } },
+      { roomCode, roundNumber, matchSaved: { $ne: true } },
+      {
+        $set: { matchSaved: true, status: 'finished' },
+        $inc: {
+          'sessionScores.winsA': winningTeam === 'A' ? 1 : 0,
+          'sessionScores.winsB': winningTeam === 'B' ? 1 : 0,
+          'sessionScores.mendicotsA': winningTeam === 'A' && result.isMendicot ? 1 : 0,
+          'sessionScores.mendicotsB': winningTeam === 'B' && result.isMendicot ? 1 : 0,
+          'sessionScores.tensA': gameState.scores.tensA,
+          'sessionScores.tensB': gameState.scores.tensB,
+        },
+      },
       { new: true }
     );
 
     room.status = 'finished';
 
     if (lockedRoom) {
+      room.sessionScores = {
+        winsA: lockedRoom.sessionScores?.winsA || 0,
+        winsB: lockedRoom.sessionScores?.winsB || 0,
+        mendicotsA: lockedRoom.sessionScores?.mendicotsA || 0,
+        mendicotsB: lockedRoom.sessionScores?.mendicotsB || 0,
+        tensA: lockedRoom.sessionScores?.tensA || 0,
+        tensB: lockedRoom.sessionScores?.tensB || 0,
+      };
+
       const playersSnapshot = room.players.map((p) => ({
         userId: p.isBot ? null : String(p.userId),
         username: p.username,
@@ -220,6 +258,7 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
 
       await Match.create({
         roomCode,
+        roundNumber,
         mode: 'multiplayer',
         startingLeader: gameState.startingLeader,
         players: playersSnapshot,
@@ -236,7 +275,7 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
         completedAt: new Date(),
       });
 
-      // Update stats for every real logged-in human player
+      // Update stats for every real logged-in human player (NO cold penalty on loss!)
       const humanPlayers = room.players.filter(
         (p) => !p.isBot && p.userId && mongoose.Types.ObjectId.isValid(p.userId)
       );
@@ -246,6 +285,7 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
           const didWin = p.team === winningTeam;
           const isMendicotWin = didWin && Boolean(result.isMendicot);
           const teamTens = p.team === 'A' ? gameState.scores.tensA : gameState.scores.tensB;
+          const scoreDelta = isMendicotWin ? 25 : didWin ? 10 : 0;
 
           return User.updateOne(
             { _id: p.userId },
@@ -256,6 +296,7 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
                 'stats.losses': didWin ? 0 : 1,
                 'stats.mendicots': isMendicotWin ? 1 : 0,
                 'stats.tensCaptured': teamTens,
+                'stats.score': scoreDelta,
               },
             }
           );
@@ -263,18 +304,21 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
       );
 
       console.log(
-        `[Match] Saved multiplayer room ${roomCode} — Winner: Team ${winningTeam} (${winningPlayers.join(' & ')}), reason: ${winReason}`
+        `[Match] Saved multiplayer room ${roomCode} round ${roundNumber} — Winner: Team ${winningTeam} (${winningPlayers.join(' & ')}), reason: ${winReason}`
       );
     }
 
     io.to(roomCode).emit('room:updated', serializeRoom(room));
     io.to(roomCode).emit('match:over', {
       roomCode,
+      roundNumber,
+      sessionScores: room.sessionScores,
       winningTeam,
       winningPlayers,
       losingPlayers,
       winReason,
       isMendicot: Boolean(result.isMendicot),
+      coldPenaltyApplied: false,
       scores: gameState.scores,
       trumpSuit: gameState.trumpSuit,
       statsSaved: true,
@@ -516,6 +560,37 @@ export function updatePlayerSocketId(roomCode, userId, socketId) {
 
 export function beginAutomation(io, roomCode) {
   scheduleServerAutomation(io, roomCode);
+}
+
+export async function switchPlayerSeat({ roomCode, userId, targetSeatIndex }) {
+  const code = normalizeRoomCode(roomCode);
+  const room = await Room.findOne({ roomCode: code });
+  if (!room) throw new Error('Room not found');
+  if (room.status !== 'waiting') throw new Error('Cannot switch teams after the match has started.');
+
+  const player = room.players.find((p) => p.userId === String(userId) && !p.isBot);
+  if (!player) throw new Error('You are not seated in this room.');
+
+  let chosenSeat = null;
+  if (typeof targetSeatIndex === 'number' && targetSeatIndex >= 0 && targetSeatIndex <= 3) {
+    const taken = room.players.some((p) => p.seatIndex === targetSeatIndex);
+    if (taken) throw new Error('That seat is already taken.');
+    chosenSeat = targetSeatIndex;
+  } else {
+    const desiredTeam = player.team === 'A' ? 'B' : 'A';
+    const candidateSeats = desiredTeam === 'A' ? [0, 2] : [1, 3];
+    const takenSet = new Set(room.players.map((p) => p.seatIndex));
+    chosenSeat = candidateSeats.find((idx) => !takenSet.has(idx)) ?? null;
+    if (chosenSeat === null) {
+      throw new Error(`Team ${desiredTeam} is full.`);
+    }
+  }
+
+  player.seatIndex = chosenSeat;
+  player.seat = seatForIndex(chosenSeat);
+  player.team = teamForIndex(chosenSeat);
+  await room.save();
+  return serializeRoom(room);
 }
 
 export function deleteActiveGame(roomCode) {
