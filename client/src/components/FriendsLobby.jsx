@@ -10,9 +10,7 @@ import {
   LogOut,
   Play,
   Shield,
-  ShieldOff,
   Sparkles,
-  Trophy,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -20,10 +18,14 @@ import { getRoomSocket, emitWithAck } from '../services/socket.js';
 import { getLegalMoves } from '../game/engine.js';
 import { SEAT_LABELS, TEAMS, TEAM_LABELS } from '../game/constants.js';
 import { playSound } from '../utils/soundManager.js';
+import {
+  isViewerOnLosingTeam,
+  resolveMatchOutcome,
+} from '../utils/matchOutcome.js';
 import ScoreBoard from './ScoreBoard.jsx';
 import TrickTable from './TrickTable.jsx';
 import Hand from './Hand.jsx';
-import Celebration from './Celebration.jsx';
+import MatchOverBanner from './MatchOverBanner.jsx';
 
 const ROOM_STORAGE_KEY = 'mendicot_friends_room_code';
 
@@ -372,11 +374,27 @@ export default function FriendsLobby({ onBack }) {
       (winningTeam === 'A' ? gameState.teamAPlayers : gameState.teamBPlayers) ||
       [];
     const winnersText = winningPlayers.filter(Boolean).join(' & ') || (winningTeam === 'A' ? teamAName : teamBName);
-    const isMendicot = Boolean(matchOverData?.isMendicot ?? finalResult?.isMendicot);
-    const myTeam = gameState.viewerTeam || TEAMS[viewerSeat];
-    const isWinner = winningTeam ? myTeam === winningTeam : false;
-    const winnerTens = winningTeam === 'A' ? gameState.scores.tensA : gameState.scores.tensB;
-    const winnerTricks = winningTeam === 'A' ? gameState.scores.tricksA : gameState.scores.tricksB;
+    const outcome = resolveMatchOutcome({
+      winner: winningTeam,
+      scores: gameState.scores,
+      isCoat: Boolean(matchOverData?.isCoat || matchOverData?.isMendicot || finalResult?.isCoat),
+      isMendicot: Boolean(finalResult?.isMendicot),
+      coldPenalty: matchOverData?.coldPenalty ?? finalResult?.coldPenalty ?? 0,
+    });
+    const viewerPlayer = room.players?.find((p) => String(p.userId) === String(userId));
+    const myTeam = gameState.viewerTeam || viewerPlayer?.team || TEAMS[viewerSeat] || null;
+    // Mid-lobby team switches update viewerTeam/room.players before the deal, so
+    // always decide the loser view from the viewer's current team vs the winner.
+    const isLoserView = isViewerOnLosingTeam({ viewerTeam: myTeam, winningTeam });
+    const isCoatDefeat = isLoserView && outcome.isCoat;
+    const coatCardStyle = isCoatDefeat
+      ? {
+          background:
+            'linear-gradient(180deg, rgba(69, 10, 10, 0.92) 0%, rgba(28, 10, 14, 0.96) 100%)',
+          border: '1.5px solid #F43F5E',
+          boxShadow: '0 0 32px rgba(239, 68, 68, 0.25)',
+        }
+      : undefined;
 
     return (
       <div className="mx-auto max-w-4xl space-y-3 sm:space-y-4">
@@ -413,54 +431,27 @@ export default function FriendsLobby({ onBack }) {
 
         {gameState.phase === 'finished' && finalResult ? (
           <div
-            className={`rounded-3xl border p-6 sm:p-8 text-center shadow-2xl ${isWinner
-                ? 'border-[#D99B26] bg-[#081F1A]'
-                : 'border-[#EF4444]/60 bg-[#0F172A]'
+            data-testid="match-over-card"
+            data-outcome={isLoserView ? 'loser' : 'winner'}
+            data-coat={String(isCoatDefeat)}
+            data-cold-penalty={outcome.coldPenalty}
+            style={coatCardStyle}
+            className={`rounded-3xl border p-6 sm:p-8 text-center shadow-2xl ${isCoatDefeat
+                ? 'border-[#F43F5E]'
+                : isLoserView
+                  ? 'border-[#EF4444]/60 bg-[#0F172A]'
+                  : 'border-[#D99B26] bg-[#081F1A]'
               }`}
           >
-            {isWinner ? (
-              <>
-                <Celebration
-                  isMendicot={isMendicot}
-                  winnerLabel={winnersText}
-                  showConfetti
-                />
-                <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#F59E0B] flex items-center justify-center text-[#0B1120] shadow-lg">
-                  <Trophy className="w-9 h-9" aria-hidden="true" />
-                </div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B]/15 border border-[#D99B26]/50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
-                  {isMendicot ? '🎉 MENDICOT (COAT)!' : '🏆 VICTORY!'}
-                </div>
-                <h2 className="mt-2 text-3xl sm:text-4xl font-black text-[#F8FAFC]">
-                  YOU WIN!
-                </h2>
-                <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
-                  Winners: <strong className="text-[#F8FAFC]">{winnersText}</strong> — Captured{' '}
-                  <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
-                  <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/50 flex items-center justify-center text-[#F43F5E] shadow-lg">
-                  <ShieldOff className="w-9 h-9" aria-hidden="true" />
-                </div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
-                  MATCH OVER
-                </div>
-                <h2 className="mt-2 text-3xl sm:text-4xl font-black text-[#F8FAFC]">
-                  YOU LOSE
-                </h2>
-                <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
-                  Winners: <strong className="text-[#F8FAFC]">{winnersText}</strong> won this match
-                  (captured <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
-                  <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>).
-                </p>
-                <p className="mt-1.5 text-xs font-semibold text-emerald-300/90">
-                  Loss recorded cleanly — no cold penalty applied.
-                </p>
-              </>
-            )}
+            <MatchOverBanner
+              isLoserView={isLoserView}
+              isCoat={outcome.isCoat}
+              winnersText={winnersText}
+              winnerTens={outcome.winnerTens}
+              loserTens={outcome.loserTens}
+              winnerTricks={outcome.winnerTricks}
+              coldPenalty={outcome.coldPenalty}
+            />
 
             {matchOverData?.statsSaved === false && (
               <div

@@ -108,10 +108,12 @@ describe('Mendicot Game Engine', () => {
     const mendicotA = determineMatchWinner({ tensA: 4, tensB: 0, tricksA: 8, tricksB: 5 });
     expect(mendicotA.winner).toBe('A');
     expect(mendicotA.isMendicot).toBe(true);
+    expect(mendicotA.isCoat).toBe(true);
 
     const tensWinB = determineMatchWinner({ tensA: 1, tensB: 3, tricksA: 9, tricksB: 4 });
     expect(tensWinB.winner).toBe('B');
     expect(tensWinB.isMendicot).toBe(false);
+    expect(tensWinB.isCoat).toBe(false);
 
     const tieWinA = determineMatchWinner({ tensA: 2, tensB: 2, tricksA: 7, tricksB: 6 });
     expect(tieWinA.winner).toBe('A');

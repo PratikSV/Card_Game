@@ -17,9 +17,57 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function computeWinReason(result) {
   if (!result) return 'TENS';
-  if (result.isMendicot) return 'MENDICOT (COAT)';
+  if (result.isMendicot || result.isCoat) return 'MENDICOT (COAT)';
   if (result.tensA >= 3 || result.tensB >= 3) return 'TENS';
   return 'TRICKS';
+}
+
+export function normalizeCoatOutcome(result, scores, winningTeam) {
+  const tensA = Number(scores?.tensA) || 0;
+  const tensB = Number(scores?.tensB) || 0;
+  const winnerTens = winningTeam === 'A' ? tensA : winningTeam === 'B' ? tensB : 0;
+  const loserTens = winningTeam === 'A' ? tensB : winningTeam === 'B' ? tensA : 0;
+  // Coat (Mendicot) wins are always 4 Tens to 0; accept an explicit flag too.
+  const isCoat =
+    Boolean(result?.isCoat) ||
+    Boolean(result?.isMendicot) ||
+    (Number(winnerTens) === 4 && Number(loserTens) === 0);
+  return {
+    isCoat,
+    isMendicot: isCoat,
+    winnerTens,
+    loserTens,
+    coldPenalty: 0,
+  };
+}
+
+function buildMatchOverPayload({
+  room,
+  gameState,
+  result,
+  winningTeam,
+  winningPlayers,
+  losingPlayers,
+  winReason,
+  statsSaved,
+  error,
+}) {
+  const coat = normalizeCoatOutcome(result, gameState.scores, winningTeam);
+  return {
+    roomCode: room.roomCode,
+    roundNumber: room.roundNumber || 1,
+    sessionScores: room.sessionScores,
+    winningTeam,
+    winningPlayers,
+    losingPlayers,
+    winReason,
+    ...coat,
+    coldPenaltyApplied: false,
+    scores: gameState.scores,
+    trumpSuit: gameState.trumpSuit,
+    statsSaved,
+    ...(error ? { error } : {}),
+  };
 }
 
 function getTeamPlayerNames(room) {
@@ -107,6 +155,9 @@ export function buildGameViewForSeat(room, gameState, viewerUserId) {
     winningTeam === 'A' ? teamAPlayers : winningTeam === 'B' ? teamBPlayers : [];
   const losingPlayers =
     winningTeam === 'A' ? teamBPlayers : winningTeam === 'B' ? teamAPlayers : [];
+  const coatOutcome = gameState.result
+    ? normalizeCoatOutcome(gameState.result, gameState.scores, winningTeam)
+    : null;
 
   const hands = {};
   const handCounts = {};
@@ -152,6 +203,8 @@ export function buildGameViewForSeat(room, gameState, viewerUserId) {
     result: gameState.result
       ? {
           ...gameState.result,
+          ...coatOutcome,
+          coldPenaltyApplied: false,
           winReason: computeWinReason(gameState.result),
           winningPlayers,
           losingPlayers,
@@ -309,20 +362,19 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
 
     entry.matchSaved = true;
     io.to(roomCode).emit('room:updated', serializeRoom(room));
-    io.to(roomCode).emit('match:over', {
-      roomCode,
-      roundNumber: room.roundNumber || 1,
-      sessionScores: room.sessionScores,
-      winningTeam,
-      winningPlayers,
-      losingPlayers,
-      winReason,
-      isMendicot: Boolean(result.isMendicot),
-      coldPenaltyApplied: false,
-      scores: gameState.scores,
-      trumpSuit: gameState.trumpSuit,
-      statsSaved: true,
-    });
+    io.to(roomCode).emit(
+      'match:over',
+      buildMatchOverPayload({
+        room,
+        gameState,
+        result,
+        winningTeam,
+        winningPlayers,
+        losingPlayers,
+        winReason,
+        statsSaved: true,
+      })
+    );
   } catch (err) {
     const roundNumber = room.roundNumber || 1;
     console.error(
@@ -363,20 +415,20 @@ async function finalizeAndPersistMultiplayerMatch(io, roomCode, entry) {
       );
     }
 
-    io.to(roomCode).emit('match:over', {
-      roomCode,
-      roundNumber,
-      sessionScores: room.sessionScores,
-      winningTeam,
-      winningPlayers,
-      losingPlayers,
-      winReason,
-      isMendicot: Boolean(result.isMendicot),
-      scores: gameState.scores,
-      trumpSuit: gameState.trumpSuit,
-      statsSaved: false,
-      error: err.message || 'Could not save match stats.',
-    });
+    io.to(roomCode).emit(
+      'match:over',
+      buildMatchOverPayload({
+        room,
+        gameState,
+        result,
+        winningTeam,
+        winningPlayers,
+        losingPlayers,
+        winReason,
+        statsSaved: false,
+        error: err.message || 'Could not save match stats.',
+      })
+    );
   }
 }
 

@@ -5,23 +5,25 @@ import {
   LogOut,
   Users,
   Bot,
-  Trophy,
   CheckCircle2,
   AlertCircle,
   Lock,
   Globe,
-  ShieldOff,
 } from 'lucide-react';
 import { getLegalMoves } from '../game/engine.js';
 import { SEAT_LABELS, TEAMS, TEAM_LABELS } from '../game/constants.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useGame } from '../context/GameContext.jsx';
 import { playSound } from '../utils/soundManager.js';
+import {
+  isViewerOnLosingTeam,
+  resolveMatchOutcome,
+} from '../utils/matchOutcome.js';
 import ScoreBoard from './ScoreBoard.jsx';
 import TrickTable from './TrickTable.jsx';
 import Hand from './Hand.jsx';
 import PassScreen from './PassScreen.jsx';
-import Celebration from './Celebration.jsx';
+import MatchOverBanner from './MatchOverBanner.jsx';
 import FriendsLobby from './FriendsLobby.jsx';
 
 export default function GameBoard() {
@@ -357,60 +359,51 @@ export default function GameBoard() {
       {state.phase === 'finished' && state.result && (() => {
         const teamAName = `${state.playerNames.south} & ${state.playerNames.north}`;
         const teamBName = `${state.playerNames.east} & ${state.playerNames.west}`;
-        const winnersText = state.result.winner === 'A' ? teamAName : teamBName;
-        const winnerTens = state.result.winner === 'A' ? state.scores.tensA : state.scores.tensB;
-        const winnerTricks = state.result.winner === 'A' ? state.scores.tricksA : state.scores.tricksB;
-        const isSoloLoss = state.mode === 'solo' && state.result.winner !== 'A';
+        const winningTeam = state.result.winner;
+        const winnersText = winningTeam === 'A' ? teamAName : teamBName;
+        // Solo and pass-and-play treat Team A (South & North) as the local side.
+        const isLoserView = isViewerOnLosingTeam({ viewerTeam: 'A', winningTeam });
+        const outcome = resolveMatchOutcome({
+          winner: winningTeam,
+          scores: state.scores,
+          isCoat: state.result.isCoat,
+          isMendicot: state.result.isMendicot,
+          coldPenalty: state.result.coldPenalty,
+        });
+        const isCoatDefeat = isLoserView && outcome.isCoat;
+        const coatCardStyle = isCoatDefeat
+          ? {
+              background:
+                'linear-gradient(180deg, rgba(69, 10, 10, 0.92) 0%, rgba(28, 10, 14, 0.96) 100%)',
+              border: '1.5px solid #F43F5E',
+              boxShadow: '0 0 32px rgba(239, 68, 68, 0.25)',
+            }
+          : undefined;
 
         return (
           <div
-            className={`rounded-3xl border p-6 sm:p-8 text-center shadow-2xl ${isSoloLoss
-                ? 'border-[#EF4444]/60 bg-[#0F172A]'
-                : 'border-[#D99B26] bg-[#081F1A]'
+            data-testid="match-over-card"
+            data-outcome={isLoserView ? 'loser' : 'winner'}
+            data-coat={String(isCoatDefeat)}
+            data-cold-penalty={outcome.coldPenalty}
+            style={coatCardStyle}
+            className={`rounded-3xl border p-6 sm:p-8 text-center shadow-2xl ${isCoatDefeat
+                ? 'border-[#F43F5E]'
+                : isLoserView
+                  ? 'border-[#EF4444]/60 bg-[#0F172A]'
+                  : 'border-[#D99B26] bg-[#081F1A]'
               }`}
           >
-            {isSoloLoss ? (
-              <>
-                <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/50 flex items-center justify-center text-[#F43F5E] shadow-lg">
-                  <ShieldOff className="w-9 h-9" aria-hidden="true" />
-                </div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
-                  MATCH OVER
-                </div>
-                <h2 className="mt-2 text-3xl sm:text-4xl font-black text-[#F8FAFC]">
-                  YOU LOSE
-                </h2>
-                <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
-                  Winners: <strong className="text-[#F8FAFC]">{winnersText}</strong> won this match
-                  (captured <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
-                  <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>).
-                </p>
-                <p className="mt-1.5 text-xs font-semibold text-emerald-300/90">
-                  Loss recorded cleanly — no cold penalty applied.
-                </p>
-              </>
-            ) : (
-              <>
-                <Celebration
-                  isMendicot={state.result.isMendicot}
-                  winnerLabel={winnersText}
-                />
-                <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#F59E0B] flex items-center justify-center text-[#0B1120] shadow-lg">
-                  <Trophy className="w-9 h-9" aria-hidden="true" />
-                </div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B]/15 border border-[#D99B26]/50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
-                  {state.result.isMendicot ? '🎉 MENDICOT (COAT)!' : '🏆 VICTORY!'}
-                </div>
-                <h2 className="mt-2 text-3xl sm:text-4xl font-black text-[#F8FAFC]">
-                  {state.mode === 'solo' ? 'YOU WIN!' : `${winnersText} Win!`}
-                </h2>
-                <p className="mt-2 text-sm sm:text-base text-[#94A3B8]">
-                  Winners: <strong className="text-[#F8FAFC]">{winnersText}</strong> — Captured{' '}
-                  <strong className="text-[#F59E0B]">{winnerTens} Tens</strong>,{' '}
-                  <strong className="text-[#F8FAFC]">{winnerTricks} Tricks</strong>
-                </p>
-              </>
-            )}
+            <MatchOverBanner
+              isLoserView={isLoserView}
+              isCoat={outcome.isCoat}
+              winnersText={winnersText}
+              winnerTens={outcome.winnerTens}
+              loserTens={outcome.loserTens}
+              winnerTricks={outcome.winnerTricks}
+              coldPenalty={outcome.coldPenalty}
+              winnerHeading={state.mode === 'solo' ? 'YOU WIN!' : `${winnersText} Win!`}
+            />
 
             <div className="mt-5 grid grid-cols-2 gap-3 max-w-md mx-auto">
               <div className="rounded-xl border border-[#22D3EE]/60 bg-[#131C2E] p-3">

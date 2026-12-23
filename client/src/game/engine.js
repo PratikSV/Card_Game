@@ -212,6 +212,7 @@ export function determineMatchWinner(scores) {
   return {
     winner,
     isMendicot,
+    isCoat: isMendicot,
     reason,
     tensA,
     tensB,
