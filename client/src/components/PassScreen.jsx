@@ -1,9 +1,9 @@
 import { memo } from 'react';
 import { EyeOff, Shield, Sparkles } from 'lucide-react';
-import { SEAT_LABELS, TEAMS } from '../game/constants.js';
+import { SEAT_LABELS, getTeamForSeat } from '../game/constants.js';
 
-const PassScreen = memo(function PassScreen({ seat, playerName, onReady }) {
-  const team = TEAMS[seat];
+const PassScreen = memo(function PassScreen({ seat, playerName, onReady, playerCount = 4 }) {
+  const team = getTeamForSeat(seat, playerCount);
   const isTeamA = team === 'A';
 
   return (
@@ -37,7 +37,7 @@ const PassScreen = memo(function PassScreen({ seat, playerName, onReady }) {
           <Shield className="w-3.5 h-3.5" aria-hidden="true" />
         )}
         <span>
-          {SEAT_LABELS[seat]} • Team {team} ({isTeamA ? 'N/S' : 'E/W'})
+          {SEAT_LABELS[seat]} • Team {team} ({playerCount === 6 ? (isTeamA ? 'S/NE/NW' : 'SE/N/SW') : isTeamA ? 'N/S' : 'E/W'})
         </span>
       </div>
 

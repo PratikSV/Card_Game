@@ -6,6 +6,7 @@ const ScoreBoard = memo(function ScoreBoard({
   scores,
   trumpSuit,
   trickNumber,
+  totalTricks = 13,
   mode,
   teamALabel,
   teamBLabel,
@@ -15,14 +16,14 @@ const ScoreBoard = memo(function ScoreBoard({
   return (
     <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full">
       {/* Team A */}
-      <div className="rounded-xl border border-[#22D3EE]/60 bg-[#131C2E] px-2.5 py-2 sm:px-3.5 shadow-md">
-        <div className="flex items-center gap-1.5 text-[#22D3EE] font-bold text-xs sm:text-sm min-w-0">
+      <div className="rounded-xl border border-[#22D3EE]/60 bg-[#131C2E] px-2.5 py-1.5 sm:px-3.5 shadow-md">
+        <div className="flex items-center gap-1.5 text-[#22D3EE] font-bold text-xs min-w-0">
           <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{teamALabel || 'Team A'}</span>
         </div>
-        <div className="mt-1 flex items-baseline justify-between gap-2 text-xs sm:text-sm text-[#F8FAFC]">
+        <div className="mt-0.5 flex items-baseline justify-between gap-2 text-xs text-[#F8FAFC]">
           <span>
-            Tens: <strong className="text-[#F59E0B] text-base">{scores.tensA}</strong>
+            Tens: <strong className="text-[#F59E0B] text-sm sm:text-base">{scores.tensA}</strong>
           </span>
           <span className="text-[#94A3B8]">
             Tricks: <strong className="text-[#F8FAFC]">{scores.tricksA}</strong>
@@ -31,16 +32,16 @@ const ScoreBoard = memo(function ScoreBoard({
       </div>
 
       {/* Center Status: Trick & Trump */}
-      <div className="rounded-xl border border-[#D4AF37]/60 bg-[#131C2E] px-2 py-2 text-center flex flex-col items-center justify-center shadow-md">
-        <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
-          Trick {Math.min(trickNumber, 13)}/13
+      <div className="rounded-xl border border-[#D4AF37]/60 bg-[#131C2E] px-2 py-1.5 text-center flex flex-col items-center justify-center shadow-md">
+        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
+          Trick {Math.min(trickNumber, totalTricks)}/{totalTricks}
         </span>
-        <div className="mt-0.5 flex items-center gap-1 text-xs sm:text-sm font-bold">
+        <div className="mt-0.5 flex items-center gap-1 text-[11px] sm:text-xs font-bold">
           {trumpSuit ? (
             <>
               <span className="text-[#94A3B8]">Hukum:</span>
               <span
-                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white font-extrabold ${
+                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#faf5e8] font-extrabold ${
                   trumpRed ? 'text-[#DC2626]' : 'text-[#0F172A]'
                 }`}
               >
@@ -61,14 +62,14 @@ const ScoreBoard = memo(function ScoreBoard({
       </div>
 
       {/* Team B */}
-      <div className="rounded-xl border border-[#F43F5E]/60 bg-[#131C2E] px-2.5 py-2 sm:px-3.5 shadow-md">
-        <div className="flex items-center gap-1.5 text-[#F43F5E] font-bold text-xs sm:text-sm min-w-0">
+      <div className="rounded-xl border border-[#F43F5E]/60 bg-[#131C2E] px-2.5 py-1.5 sm:px-3.5 shadow-md">
+        <div className="flex items-center gap-1.5 text-[#F43F5E] font-bold text-xs min-w-0">
           <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{teamBLabel || 'Team B'}</span>
         </div>
-        <div className="mt-1 flex items-baseline justify-between gap-2 text-xs sm:text-sm text-[#F8FAFC]">
+        <div className="mt-0.5 flex items-baseline justify-between gap-2 text-xs text-[#F8FAFC]">
           <span>
-            Tens: <strong className="text-[#F59E0B] text-base">{scores.tensB}</strong>
+            Tens: <strong className="text-[#F59E0B] text-sm sm:text-base">{scores.tensB}</strong>
           </span>
           <span className="text-[#94A3B8]">
             Tricks: <strong className="text-[#F8FAFC]">{scores.tricksB}</strong>

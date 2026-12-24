@@ -9,14 +9,55 @@ import {
   useState,
 } from 'react';
 import { chooseBotMove } from '../game/bot.js';
+import { getLegalMoves } from '../game/engine.js';
 import { ACTION_TYPES, createIdleState, matchReducer } from '../game/reducer.js';
 import { useAuth } from './AuthContext.jsx';
 import { api } from '../services/api.js';
 import { playSound } from '../utils/soundManager.js';
 
 const STORAGE_KEY = 'mendicot_active_game_v1';
-const BOT_DELAY_MS = 600;
-const TRICK_END_DELAY_MS = 950;
+const SETTINGS_KEY = 'mendicot_game_settings_v1';
+
+const DEFAULT_SETTINGS = {
+  botDifficulty: 'normal', // 'easy' | 'normal' | 'smart'
+  gameSpeed: 'normal', // 'slow' | 'normal' | 'fast'
+  turnTimerSeconds: 0, // 0 (off) | 15 | 30
+};
+
+const SPEED_TIMINGS = {
+  slow: { botDelay: 1450, trickEndDelay: 2600, shuffleDuration: 1100, dealDuration: 2200 },
+  normal: { botDelay: 1000, trickEndDelay: 2050, shuffleDuration: 800, dealDuration: 1650 },
+  fast: { botDelay: 480, trickEndDelay: 1150, shuffleDuration: 400, dealDuration: 900 },
+};
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw);
+    return {
+      botDifficulty: ['easy', 'normal', 'smart'].includes(parsed?.botDifficulty)
+        ? parsed.botDifficulty
+        : 'normal',
+      gameSpeed: ['slow', 'normal', 'fast'].includes(parsed?.gameSpeed)
+        ? parsed.gameSpeed
+        : 'normal',
+      turnTimerSeconds: [0, 15, 30].includes(Number(parsed?.turnTimerSeconds))
+        ? Number(parsed.turnTimerSeconds)
+        : 0,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function saveSettings(settings) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const GameContext = createContext(null);
 
@@ -45,6 +86,7 @@ function loadPersistedState() {
         error: null,
       },
       selectedMode: parsed.selectedMode || game.mode || 'solo',
+      selectedPlayerCount: parsed.selectedPlayerCount === 6 ? 6 : game.playerCount === 6 ? 6 : 4,
       clientMatchId: parsed.clientMatchId || null,
       savedMatchIds: Array.isArray(parsed.savedMatchIds) ? parsed.savedMatchIds : [],
     };
@@ -84,6 +126,13 @@ export function GameProvider({ children }) {
   const [selectedMode, setSelectedMode] = useState(
     () => persistedRef.current?.selectedMode || 'solo'
   );
+  const [selectedPlayerCount, setSelectedPlayerCount] = useState(
+    () => persistedRef.current?.selectedPlayerCount || 4
+  );
+  const [settings, setSettings] = useState(() => loadSettings());
+  const [dealPhase, setDealPhase] = useState('idle'); // 'idle' | 'shuffling' | 'dealing'
+  const isDealing = dealPhase !== 'idle';
+  const [turnSecondsLeft, setTurnSecondsLeft] = useState(null);
   const [clientMatchId, setClientMatchId] = useState(
     () => persistedRef.current?.clientMatchId || null
   );
@@ -92,12 +141,25 @@ export function GameProvider({ children }) {
 
   const botTimerRef = useRef(null);
   const trickTimerRef = useRef(null);
+  const shuffleTimerRef = useRef(null);
+  const dealTimerRef = useRef(null);
+  const turnIntervalRef = useRef(null);
   const savedIdsRef = useRef(new Set(persistedRef.current?.savedMatchIds || []));
   const inFlightSaveIdsRef = useRef(new Set());
   const botScheduledForRef = useRef(null);
   const trickScheduledForRef = useRef(null);
   const stateRef = useRef(state);
+  const settingsRef = useRef(settings);
   stateRef.current = state;
+  settingsRef.current = settings;
+
+  const updateSettings = useCallback((patch) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      saveSettings(next);
+      return next;
+    });
+  }, []);
 
   const clearTimers = useCallback(() => {
     if (botTimerRef.current) {
@@ -107,6 +169,18 @@ export function GameProvider({ children }) {
     if (trickTimerRef.current) {
       clearTimeout(trickTimerRef.current);
       trickTimerRef.current = null;
+    }
+    if (shuffleTimerRef.current) {
+      clearTimeout(shuffleTimerRef.current);
+      shuffleTimerRef.current = null;
+    }
+    if (dealTimerRef.current) {
+      clearTimeout(dealTimerRef.current);
+      dealTimerRef.current = null;
+    }
+    if (turnIntervalRef.current) {
+      clearInterval(turnIntervalRef.current);
+      turnIntervalRef.current = null;
     }
     botScheduledForRef.current = null;
     trickScheduledForRef.current = null;
@@ -118,6 +192,7 @@ export function GameProvider({ children }) {
       savePersistedState({
         game: state,
         selectedMode,
+        selectedPlayerCount,
         clientMatchId: null,
         savedMatchIds: Array.from(savedIdsRef.current),
       });
@@ -126,16 +201,18 @@ export function GameProvider({ children }) {
     savePersistedState({
       game: state,
       selectedMode,
+      selectedPlayerCount,
       clientMatchId,
       savedMatchIds: Array.from(savedIdsRef.current),
     });
-  }, [state, selectedMode, clientMatchId]);
+  }, [state, selectedMode, selectedPlayerCount, clientMatchId]);
 
   // Clear timers only when GameProvider unmounts
   useEffect(() => clearTimers, [clearTimers]);
 
   const scheduleBotMoveIfNeeded = useCallback(() => {
     const s = stateRef.current;
+    if (isDealing) return;
     if (s.phase !== 'playing' || s.mode !== 'solo' || s.currentTurn === 'south') {
       return;
     }
@@ -150,6 +227,7 @@ export function GameProvider({ children }) {
       botTimerRef.current = null;
     }
 
+    const timing = SPEED_TIMINGS[settingsRef.current.gameSpeed] || SPEED_TIMINGS.normal;
     botScheduledForRef.current = turnToken;
     botTimerRef.current = setTimeout(() => {
       botTimerRef.current = null;
@@ -166,13 +244,15 @@ export function GameProvider({ children }) {
         currentTrick: latest.currentTrick,
         trumpSuit: latest.trumpSuit,
         completedTricks: latest.completedTricks,
+        playerCount: latest.playerCount || 4,
+        difficulty: settingsRef.current.botDifficulty || 'normal',
       });
       dispatch({
         type: ACTION_TYPES.PLAY_CARD,
         payload: { seat, cardId: card.id },
       });
-    }, BOT_DELAY_MS);
-  }, []);
+    }, timing.botDelay);
+  }, [isDealing]);
 
   const scheduleTrickAdvanceIfNeeded = useCallback(() => {
     const s = stateRef.current;
@@ -188,6 +268,7 @@ export function GameProvider({ children }) {
       trickTimerRef.current = null;
     }
 
+    const timing = SPEED_TIMINGS[settingsRef.current.gameSpeed] || SPEED_TIMINGS.normal;
     trickScheduledForRef.current = trickToken;
     trickTimerRef.current = setTimeout(() => {
       trickTimerRef.current = null;
@@ -198,12 +279,12 @@ export function GameProvider({ children }) {
       if (latestToken !== trickToken) return;
 
       dispatch({ type: ACTION_TYPES.ADVANCE_TRICK });
-    }, TRICK_END_DELAY_MS);
+    }, timing.trickEndDelay);
   }, []);
 
   // Bot turn scheduler (Solo mode, any seat except South)
   useEffect(() => {
-    if (state.phase !== 'playing' || state.mode !== 'solo' || state.currentTurn === 'south') {
+    if (isDealing || state.phase !== 'playing' || state.mode !== 'solo' || state.currentTurn === 'south') {
       if (botTimerRef.current) {
         clearTimeout(botTimerRef.current);
         botTimerRef.current = null;
@@ -213,12 +294,74 @@ export function GameProvider({ children }) {
     }
     scheduleBotMoveIfNeeded();
   }, [
+    isDealing,
     state.phase,
     state.mode,
     state.currentTurn,
     state.moves.length,
     state.matchKey,
     scheduleBotMoveIfNeeded,
+  ]);
+
+  // Optional circular turn countdown timer for active human turn
+  useEffect(() => {
+    if (turnIntervalRef.current) {
+      clearInterval(turnIntervalRef.current);
+      turnIntervalRef.current = null;
+    }
+
+    const limit = Number(settings.turnTimerSeconds) || 0;
+    const isHumanWaiting =
+      !isDealing &&
+      state.phase === 'playing' &&
+      !state.awaitingPassReady &&
+      (state.mode === 'pass_and_play' || state.currentTurn === 'south');
+
+    if (limit <= 0 || !isHumanWaiting) {
+      setTurnSecondsLeft(null);
+      return undefined;
+    }
+
+    const deadline = Date.now() + limit * 1000;
+    setTurnSecondsLeft(limit);
+
+    turnIntervalRef.current = setInterval(() => {
+      const remaining = Math.max(0, (deadline - Date.now()) / 1000);
+      setTurnSecondsLeft(remaining);
+      if (remaining <= 0) {
+        clearInterval(turnIntervalRef.current);
+        turnIntervalRef.current = null;
+        const latest = stateRef.current;
+        if (latest.phase === 'playing' && !latest.awaitingPassReady) {
+          const seat = latest.currentTurn;
+          const hand = latest.hands[seat] || [];
+          const legal = getLegalMoves(hand, latest.currentTrick);
+          if (legal.length > 0) {
+            const nonTen = legal.find((c) => !c.isTen) || legal[0];
+            dispatch({
+              type: ACTION_TYPES.PLAY_CARD,
+              payload: { seat, cardId: nonTen.id },
+            });
+          }
+        }
+      }
+    }, 100);
+
+    return () => {
+      if (turnIntervalRef.current) {
+        clearInterval(turnIntervalRef.current);
+        turnIntervalRef.current = null;
+      }
+    };
+  }, [
+    isDealing,
+    settings.turnTimerSeconds,
+    state.phase,
+    state.mode,
+    state.awaitingPassReady,
+    state.currentTurn,
+    state.moves.length,
+    state.matchKey,
   ]);
 
   // Trick end advance scheduler
@@ -250,10 +393,11 @@ export function GameProvider({ children }) {
     };
   }, [scheduleBotMoveIfNeeded, scheduleTrickAdvanceIfNeeded]);
 
-  // Save completed Solo match for authenticated users only
+  // Save completed 4-player Solo match for authenticated users only
   useEffect(() => {
     if (state.phase !== 'finished') return;
     if (state.mode !== 'solo') return;
+    if ((state.playerCount || 4) !== 4) return;
     if (!user) return;
     if (!clientMatchId) return;
     if (savedIdsRef.current.has(clientMatchId)) return;
@@ -314,24 +458,39 @@ export function GameProvider({ children }) {
   }, []);
 
   const startMatch = useCallback(
-    (mode) => {
+    (mode, playerCountArg) => {
+      const playerCount =
+        playerCountArg === 6 ? 6 : playerCountArg === 4 ? 4 : selectedPlayerCount === 6 ? 6 : 4;
       clearTimers();
       clearPersistedState();
       const newId = generateClientMatchId();
       setClientMatchId(newId);
       setSelectedMode(mode);
+      setSelectedPlayerCount(playerCount);
       setSaveStatus({ state: 'idle', message: '' });
+      const timing = SPEED_TIMINGS[settingsRef.current.gameSpeed] || SPEED_TIMINGS.normal;
+      setDealPhase('shuffling');
       playSound('cardShuffle');
 
       dispatch({
         type: ACTION_TYPES.START_MATCH,
         payload: {
           mode,
+          playerCount,
           humanName: user?.username || 'You',
         },
       });
+
+      shuffleTimerRef.current = setTimeout(() => {
+        shuffleTimerRef.current = null;
+        setDealPhase('dealing');
+        dealTimerRef.current = setTimeout(() => {
+          dealTimerRef.current = null;
+          setDealPhase('idle');
+        }, timing.dealDuration);
+      }, timing.shuffleDuration);
     },
-    [clearTimers, user?.username]
+    [clearTimers, user?.username, selectedPlayerCount]
   );
 
   // Trigger audio cues on gameplay state transitions
@@ -408,6 +567,7 @@ export function GameProvider({ children }) {
   const resetToIdle = useCallback(() => {
     clearTimers();
     clearPersistedState();
+    setDealPhase('idle');
     setClientMatchId(null);
     setSaveStatus({ state: 'idle', message: '' });
     dispatch({ type: ACTION_TYPES.RESET_TO_IDLE });
@@ -418,6 +578,13 @@ export function GameProvider({ children }) {
       state,
       selectedMode,
       setSelectedMode,
+      selectedPlayerCount,
+      setSelectedPlayerCount,
+      settings,
+      updateSettings,
+      dealPhase,
+      isDealing,
+      turnSecondsLeft,
       saveStatus,
       retrySaveMatch,
       startMatch,
@@ -430,6 +597,12 @@ export function GameProvider({ children }) {
     [
       state,
       selectedMode,
+      selectedPlayerCount,
+      settings,
+      updateSettings,
+      dealPhase,
+      isDealing,
+      turnSecondsLeft,
       saveStatus,
       retrySaveMatch,
       startMatch,

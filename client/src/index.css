@@ -1,22 +1,41 @@
 @import "tailwindcss";
 
+/* =========================================
+   MENDICOT THEME
+   ========================================= */
+
 :root {
-  --bg-canvas: #0b1120;
+  --bg-canvas: #080d16;
   --surface-felt: #0f2922;
   --surface-forest: #0c1f1a;
   --surface-slate: #131c2e;
   --surface-tray: #0f172a;
   --surface-input: #0b141a;
+
   --border-input: #1e293b;
   --border-gold: #d4af37;
   --border-gold-muted: #b4922b;
+
   --accent-gold: #f59e0b;
   --team-a: #22d3ee;
   --team-b: #f43f5e;
+
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
+
   --suit-red: #dc2626;
   --suit-black: #0f172a;
+
+  --felt-light: #287d53;
+  --felt-medium: #17643f;
+  --felt-dark: #082c1e;
+
+  --wood-light: #8b5a2b;
+  --wood-dark: #392312;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 html,
@@ -24,50 +43,63 @@ body {
   min-height: 100%;
   margin: 0;
   color: var(--text-primary);
-  background-color: var(--bg-canvas);
-  background-image: radial-gradient(
-    circle at 50% 0%,
-    rgba(15, 41, 34, 0.55) 0%,
-    rgba(11, 17, 32, 0.92) 55%,
-    #070b14 100%
-  );
+
+  background:
+    radial-gradient(ellipse at 50% 20%,
+      #182b31 0%,
+      #0b1423 45%,
+      #060910 100%);
+
   background-attachment: fixed;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+
   -webkit-font-smoothing: antialiased;
 }
 
-@keyframes card-play-in {
-  0% {
-    opacity: 0;
-    transform: translateY(18px) scale(0.86);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+button {
+  -webkit-tap-highlight-color: transparent;
 }
 
-@keyframes active-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 1px #f59e0b, 0 0 12px rgba(245, 158, 11, 0.45);
-  }
-  50% {
-    box-shadow: 0 0 0 2px #f59e0b, 0 0 22px rgba(245, 158, 11, 0.78);
-  }
+::selection {
+  background: #d4af37;
+  color: #101010;
 }
 
-@keyframes confetti-fall {
-  0% {
-    opacity: 1;
-    transform: translateY(-20vh) rotate(0deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(90vh) rotate(540deg);
-  }
+/* =========================================
+   SCROLLBAR
+   ========================================= */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
 }
+
+::-webkit-scrollbar-track {
+  background: #080d16;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #39465b;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d4af37;
+}
+
+/* =========================================
+   ANIMATED BACKGROUND
+   ========================================= */
 
 .mendicot-bg-layer {
   position: fixed;
@@ -75,29 +107,48 @@ body {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background-color: #0b1120;
+  background: #080d16;
 }
 
 .mendicot-bg-vignette {
   position: absolute;
   inset: 0;
+
   background:
-    radial-gradient(circle at 50% 30%, rgba(15, 41, 34, 0.55) 0%, rgba(11, 17, 32, 0.85) 55%, #0b1120 100%),
-    radial-gradient(circle at 50% 18%, rgba(212, 175, 55, 0.1) 0%, transparent 45%);
+    radial-gradient(ellipse at 50% 35%,
+      rgba(20, 85, 59, 0.24),
+      transparent 50%),
+    radial-gradient(ellipse at center,
+      transparent 30%,
+      rgba(4, 8, 16, 0.85) 100%);
 }
 
 .mendicot-float-card {
   position: absolute;
+
   border-radius: 12px;
-  background: rgba(15, 41, 34, 0.35);
-  border: 1.5px solid rgba(212, 175, 55, 0.24);
-  box-shadow: 0 0 24px rgba(212, 175, 55, 0.08);
-  color: rgba(212, 175, 55, 0.3);
+
+  background:
+    linear-gradient(145deg,
+      rgba(24, 80, 59, 0.22),
+      rgba(7, 20, 25, 0.35));
+
+  border: 1.5px solid rgba(212, 175, 55, 0.18);
+
+  box-shadow:
+    0 0 20px rgba(212, 175, 55, 0.06),
+    inset 0 0 12px rgba(255, 255, 255, 0.02);
+
+  color: rgba(212, 175, 55, 0.25);
+
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+
   padding: 8px;
+
   will-change: transform;
+
   animation: mendicotCardDrift linear infinite;
 }
 
@@ -116,16 +167,22 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
+
   transform: translate(-50%, -50%);
+
   font-size: 28px;
   opacity: 0.7;
+
   text-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
 }
 
 .mendicot-float-suit {
   position: absolute;
+
   text-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+
   will-change: transform, opacity;
+
   animation: mendicotSuitFloat ease-in-out infinite;
 }
 
@@ -133,29 +190,125 @@ body {
   0% {
     transform: translate3d(0, 0, 0) rotate(var(--start-rot, 0deg));
   }
+
   25% {
     transform: translate3d(18px, -22px, 0) rotate(calc(var(--start-rot, 0deg) + 6deg));
   }
+
   50% {
     transform: translate3d(0, -40px, 0) rotate(calc(var(--start-rot, 0deg) + 10deg));
   }
+
   75% {
     transform: translate3d(-18px, -18px, 0) rotate(calc(var(--start-rot, 0deg) + 4deg));
   }
+
   100% {
     transform: translate3d(0, 0, 0) rotate(var(--start-rot, 0deg));
   }
 }
 
 @keyframes mendicotSuitFloat {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
     opacity: 0.55;
   }
+
   50% {
     transform: translate3d(12px, -28px, 0) scale(1.12);
     opacity: 1;
+  }
+}
+
+/* =========================================
+   REALISTIC GAME TABLE
+   ========================================= */
+
+.mendicot-table {
+  position: relative;
+  isolation: isolate;
+
+  min-height: 330px;
+  height: clamp(320px, 50vh, 455px);
+
+  border: 9px solid #5e3d1e !important;
+  border-radius: 44% !important;
+
+  background:
+    radial-gradient(ellipse at center,
+      #277c52 0%,
+      #165f3c 44%,
+      #0c432b 74%,
+      #07271a 100%) !important;
+
+  box-shadow:
+    0 0 0 3px #c69a42,
+    0 0 0 7px #2d1d10,
+    0 18px 40px rgba(0, 0, 0, 0.72),
+    inset 0 0 65px rgba(0, 0, 0, 0.62) !important;
+
+  transition:
+    background 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.mendicot-table-6p {
+  height: clamp(350px, 53vh, 480px);
+  border-radius: 38% !important;
+}
+
+/* Felt lighting */
+
+.mendicot-table::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  border-radius: inherit;
+
+  pointer-events: none;
+
+  background:
+    radial-gradient(ellipse at 50% 25%,
+      rgba(255, 255, 255, 0.07),
+      transparent 50%);
+
+  z-index: -1;
+}
+
+/* Decorative inner ring */
+
+.mendicot-table::after {
+  content: "";
+
+  position: absolute;
+  inset: 22px;
+
+  border-radius: inherit;
+
+  border: 1px solid rgba(255, 226, 135, 0.16);
+
+  pointer-events: none;
+
+  z-index: -1;
+}
+
+/* =========================================
+   PLAYING CARD ANIMATIONS
+   ========================================= */
+
+@keyframes card-play-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.86);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -163,31 +316,496 @@ body {
   animation: card-play-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes mendicotCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.85);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mendicot-card-enter {
+  animation: mendicotCardEnter 450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+  filter:
+    drop-shadow(0 5px 5px rgba(0, 0, 0, 0.45));
+}
+
+/* =========================================
+   PREMIUM CASINO PLAYING CARDS
+   ========================================= */
+
+.casino-card-face {
+  background: #faf5e8;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 0 0 1px rgba(180, 165, 130, 0.7),
+    0 4px 10px rgba(0, 0, 0, 0.36),
+    0 10px 20px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms ease;
+}
+
+.casino-card-svg-img {
+  filter: sepia(0.08) contrast(1.03) brightness(0.985);
+}
+
+.casino-card-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 252, 240, 0.22) 0%,
+    rgba(255, 252, 240, 0) 42%,
+    rgba(196, 178, 136, 0.08) 100%
+  );
+  box-shadow: inset 0 0 0 0.5px rgba(212, 175, 55, 0.22);
+}
+
+.casino-card-back {
+  background: #f6f1e3;
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 55, 0.55),
+    0 3px 8px rgba(0, 0, 0, 0.42),
+    0 8px 16px rgba(0, 0, 0, 0.24);
+}
+
+.casino-card-ten-glow {
+  box-shadow:
+    0 0 0 1.5px #f3d678,
+    0 0 14px rgba(245, 158, 11, 0.55),
+    0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.casino-card-legal-glow {
+  box-shadow:
+    0 0 0 1.75px rgba(243, 214, 120, 0.9),
+    0 0 11px rgba(243, 214, 120, 0.34),
+    0 6px 14px rgba(0, 0, 0, 0.42);
+}
+
+.casino-card-playable:hover,
+.casino-card-playable:focus-visible {
+  box-shadow:
+    0 0 0 2.25px #fde047,
+    0 0 22px rgba(243, 214, 120, 0.6),
+    0 14px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* =========================================
+   PLAYER CARD HAND (ALWAYS FULL OPACITY)
+   ========================================= */
+
+.mendicot-fan-card {
+  flex-shrink: 0;
+  opacity: 1 !important;
+  margin-left: var(--fan-overlap, -18px);
+  transform: translateY(var(--fan-drop, 0px)) rotate(var(--fan-angle, 0deg));
+  transform-origin: center 145%;
+  animation: mendicotFanDeal 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--deal-delay, 0ms);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 260ms ease;
+}
+
+.mendicot-fan-card:first-child {
+  margin-left: 0;
+}
+
+.mendicot-fan-card-hukum-pick {
+  transform: translateY(-16px) rotate(var(--fan-angle, 0deg)) scale(1.04);
+  filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.55));
+}
+
+.mendicot-fan-card-playable:hover,
+.mendicot-fan-card-playable:focus-within {
+  z-index: 60 !important;
+  opacity: 1;
+  transform: translateY(-24px) rotate(0deg) scale(1.1);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.48));
+}
+
+.mendicot-fan-card:not(.mendicot-fan-card-playable):hover {
+  z-index: 50 !important;
+  opacity: 1;
+  transform: translateY(-6px) rotate(calc(var(--fan-angle, 0deg) * 0.5)) scale(1.02);
+}
+
+@keyframes mendicotFanDeal {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(var(--fan-drop, 0px)) rotate(var(--fan-angle, 0deg));
+  }
+}
+
+/* =========================================
+   TRICK CAPTURE FLY & TEN EXTRACTION
+   ========================================= */
+
+@keyframes mendicotTrickFly {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fly-x, 0px), var(--fly-y, 0px), 0) scale(0.45);
+  }
+}
+
+.mendicot-trick-fly {
+  animation: mendicotTrickFly 950ms cubic-bezier(0.32, 0, 0.25, 1) 750ms forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes mendicotDeckShuffleLeft {
+  0%, 100% {
+    transform: translate(-3px, -2px) rotate(0deg);
+  }
+  25% {
+    transform: translate(-18px, -4px) rotate(-10deg);
+  }
+  50% {
+    transform: translate(-2px, 0px) rotate(2deg);
+  }
+  75% {
+    transform: translate(-15px, -3px) rotate(-8deg);
+  }
+}
+
+@keyframes mendicotDeckShuffleRight {
+  0%, 100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  25% {
+    transform: translate(18px, -4px) rotate(10deg);
+  }
+  50% {
+    transform: translate(2px, -1px) rotate(-2deg);
+  }
+  75% {
+    transform: translate(15px, -3px) rotate(8deg);
+  }
+}
+
+.mendicot-deck-shuffle-left {
+  animation: mendicotDeckShuffleLeft 750ms ease-in-out infinite;
+}
+
+.mendicot-deck-shuffle-right {
+  animation: mendicotDeckShuffleRight 750ms ease-in-out infinite;
+}
+
+@keyframes mendicotDealFly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.75) rotate(-12deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--deal-x, 0px), var(--deal-y, 120px), 0) scale(0.92) rotate(14deg);
+  }
+}
+
+.mendicot-deal-fly {
+  animation: mendicotDealFly 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes mendicotWinningPulse {
+  0%, 100% {
+    transform: scale(1.06) translateY(-4px);
+    filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.7));
+  }
+  50% {
+    transform: scale(1.12) translateY(-7px);
+    filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.95));
+  }
+}
+
+.mendicot-winning-card:not(.mendicot-trick-fly) {
+  animation: mendicotWinningPulse 650ms ease-in-out infinite;
+}
+
+@keyframes mendicotTrumpPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.mendicot-trump-banner {
+  animation: mendicotTrumpPop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mendicotDotBounce {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  40% {
+    transform: translateY(-2.5px);
+    opacity: 1;
+  }
+}
+
+.mendicot-thinking-dots span {
+  display: inline-block;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: #f3d678;
+  animation: mendicotDotBounce 1.1s infinite ease-in-out;
+}
+
+.mendicot-thinking-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.mendicot-thinking-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes mendicotTenPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) translateY(-12px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.mendicot-ten-pop {
+  animation: mendicotTenPop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* =========================================
+   PLAYED CARDS
+   ========================================= */
+
+@keyframes mendicotPlayCard {
+  from {
+    opacity: 0;
+    transform: translateY(35px) scale(0.75);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mendicot-played-card {
+  animation: mendicotPlayCard 520ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  filter:
+    drop-shadow(0 6px 6px rgba(0, 0, 0, 0.5));
+}
+
+/* =========================================
+   ACTIVE PLAYER
+   ========================================= */
+
+@keyframes active-glow {
+
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px #f59e0b,
+      0 0 12px rgba(245, 158, 11, 0.45);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 2px #f59e0b,
+      0 0 22px rgba(245, 158, 11, 0.78);
+  }
+}
+
 .animate-active-glow {
   animation: active-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes mendicotTurnPulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #fbbf2455;
+  }
+
+  50% {
+    box-shadow: 0 0 18px 4px #fbbf2477;
+  }
+}
+
+.mendicot-active-player {
+  border-color: #fbbf24;
+
+  animation: mendicotTurnPulse 1.5s infinite;
+}
+
+/* =========================================
+   MATCH RESULT
+   ========================================= */
+
+@keyframes mendicotResultEnter {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mendicot-result-enter {
+  animation: mendicotResultEnter 500ms ease-out;
+}
+
+/* =========================================
+   VICTORY CONFETTI
+   ========================================= */
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(-20vh) rotate(0deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(90vh) rotate(540deg);
+  }
 }
 
 .confetti-piece {
   position: fixed;
   top: 0;
+
   width: 10px;
   height: 18px;
+
   border-radius: 3px;
+
   pointer-events: none;
+
   z-index: 60;
+
   animation: confetti-fall var(--fall-duration, 2.4s) linear forwards;
+
   animation-delay: var(--fall-delay, 0s);
 }
 
+/* =========================================
+   RESPONSIVE GAME TABLE
+   ========================================= */
+
+@media (max-width: 768px) {
+  .mendicot-table {
+    min-height: 330px;
+    height: 42vh;
+
+    border-width: 6px !important;
+
+    border-radius: 40% !important;
+  }
+
+  .mendicot-table::after {
+    inset: 14px;
+  }
+
+  .mendicot-fan-card {
+    margin-left: -22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mendicot-table {
+    min-height: 290px;
+    height: 38vh;
+
+    border-width: 5px !important;
+  }
+
+  .mendicot-fan-card {
+    margin-left: -24px;
+  }
+
+  .mendicot-fan-card:hover,
+  .mendicot-fan-card:focus-within {
+    transform:
+      translateY(-12px) rotate(0deg) scale(1.05);
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+   ========================================= */
+
 @media (prefers-reduced-motion: reduce) {
+
   .animate-card-play,
   .animate-active-glow,
   .confetti-piece,
   .mendicot-float-card,
-  .mendicot-float-suit {
+  .mendicot-float-suit,
+  .mendicot-card-enter,
+  .mendicot-fan-card,
+  .mendicot-played-card,
+  .mendicot-trick-fly,
+  .mendicot-deal-fly,
+  .mendicot-deck-shuffle-left,
+  .mendicot-deck-shuffle-right,
+  .mendicot-winning-card,
+  .mendicot-trump-banner,
+  .mendicot-thinking-dots span,
+  .mendicot-ten-pop,
+  .mendicot-active-player,
+  .mendicot-result-enter {
     animation: none !important;
     transition: none !important;
   }
+
   .confetti-piece {
     display: none !important;
   }

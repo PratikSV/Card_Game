@@ -521,6 +521,10 @@ export default function FriendsLobby({ onBack }) {
               lastTrick={gameState.lastTrick}
               trumpSuit={gameState.trumpSuit}
               trumpJustSetInTrick={gameState.trumpJustSetInTrick}
+              playerCount={gameState.playerCount || 4}
+              viewerSeat={viewerSeat}
+              capturedByTeam={gameState.capturedByTeam}
+              completedTricks={gameState.completedTricks}
             />
             <Hand
               cards={gameState.hands?.[viewerSeat] || []}
