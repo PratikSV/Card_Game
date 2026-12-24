@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { SEATS, createCard } from './constants.js';
+import {
+  SEATS,
+  SEATS_6,
+  TEAMS_6,
+  createCard,
+  getRotatedSeats,
+  getTeamLeader,
+} from './constants.js';
 import {
   createDeck,
   dealCards,
@@ -12,6 +19,8 @@ import {
   applyMove,
   advanceAfterTrick,
   replayMatch,
+  extractTensFromTrick,
+  deriveCapturedByTeam,
 } from './engine.js';
 import { chooseBotMove } from './bot.js';
 
@@ -225,5 +234,105 @@ describe('Mendicot Bot Logic', () => {
       completedTricks: [],
     });
     expect(choice.id).toBe('10S');
+  });
+});
+
+describe('6-Player Mendicot & Captured Tricks', () => {
+  it('removes all four 2s in 6-player mode and deals 8 cards to each of 6 seats', () => {
+    const deck6 = createDeck(6);
+    expect(deck6).toHaveLength(48);
+    expect(deck6.filter((c) => c.rank === '2')).toHaveLength(0);
+    expect(deck6.filter((c) => c.isTen)).toHaveLength(4);
+
+    const { hands, startingLeader } = dealCards({ playerCount: 6 });
+    expect(SEATS_6).toContain(startingLeader);
+
+    const allIds = new Set();
+    for (const seat of SEATS_6) {
+      expect(hands[seat]).toHaveLength(8);
+      for (const card of hands[seat]) {
+        expect(card.rank).not.toBe('2');
+        allIds.add(card.id);
+      }
+    }
+    expect(allIds.size).toBe(48);
+  });
+
+  it('creates two alternating teams of 3 in 6-player mode', () => {
+    const teams = SEATS_6.map((s) => TEAMS_6[s]);
+    expect(teams).toEqual(['A', 'B', 'A', 'B', 'A', 'B']);
+    expect(teams.filter((t) => t === 'A')).toHaveLength(3);
+    expect(teams.filter((t) => t === 'B')).toHaveLength(3);
+    expect(getTeamLeader('A', 6)).toBe('south');
+    expect(getTeamLeader('B', 6)).toBe('se');
+  });
+
+  it('rotates seats so the local player always appears first (bottom)', () => {
+    expect(getRotatedSeats('east', 4)).toEqual(['east', 'north', 'west', 'south']);
+    expect(getRotatedSeats('north', 6)).toEqual(['north', 'nw', 'sw', 'south', 'se', 'ne']);
+  });
+
+  it('extracts multiple 10s from a single trick and stores them by team', () => {
+    const trick = [
+      { seat: 'south', card: createCard('spades', '10') },
+      { seat: 'east', card: createCard('hearts', '10') },
+      { seat: 'north', card: createCard('spades', 'A') },
+      { seat: 'west', card: createCard('spades', '5') },
+    ];
+    const tens = extractTensFromTrick(trick);
+    expect(tens.map((c) => c.id)).toEqual(['10S', '10H']);
+
+    const captured = deriveCapturedByTeam([
+      { winningTeam: 'A', plays: trick },
+    ]);
+    expect(captured.A.tricks).toBe(1);
+    expect(captured.A.normalCards).toBe(2);
+    expect(captured.A.tens.map((c) => c.id)).toEqual(['10S', '10H']);
+    expect(captured.B.tricks).toBe(0);
+    expect(captured.B.tens).toHaveLength(0);
+  });
+
+  it('plays a complete 8-trick 6-player bot match and validates replay', () => {
+    const { hands, startingLeader } = dealCards({ playerCount: 6 });
+    let state = createInitialGameState({
+      hands,
+      startingLeader,
+      playerCount: 6,
+    });
+
+    for (let t = 0; t < 8; t += 1) {
+      for (let p = 0; p < 6; p += 1) {
+        const seat = state.currentTurn;
+        const card = chooseBotMove({
+          seat,
+          hand: state.hands[seat],
+          currentTrick: state.currentTrick,
+          trumpSuit: state.trumpSuit,
+          completedTricks: state.completedTricks,
+          playerCount: 6,
+        });
+        state = applyMove(state, seat, card.id);
+      }
+      expect(state.phase).toBe('trick_end');
+      state = advanceAfterTrick(state);
+    }
+
+    expect(state.phase).toBe('finished');
+    expect(state.moves).toHaveLength(48);
+    expect(state.scores.tensA + state.scores.tensB).toBe(4);
+    expect(state.scores.tricksA + state.scores.tricksB).toBe(8);
+    expect(
+      state.capturedByTeam.A.tens.length + state.capturedByTeam.B.tens.length
+    ).toBe(4);
+
+    const replay = replayMatch({
+      deal: state.initialDeal,
+      startingLeader: state.startingLeader,
+      moves: state.moves,
+      playerCount: 6,
+    });
+    expect(replay.valid).toBe(true);
+    expect(replay.completedTricks).toBe(8);
+    expect(replay.scores).toEqual(state.scores);
   });
 });

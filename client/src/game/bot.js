@@ -1,4 +1,10 @@
-import { PARTNERS, SEATS, SUITS, RANKS, createCard } from './constants.js';
+import {
+  SUITS,
+  RANKS,
+  createCard,
+  getSeatsForCount,
+  getTeamForSeat,
+} from './constants.js';
 import { getLegalMoves, getTrickWinner } from './engine.js';
 
 function getLowestNonTen(cards) {
@@ -31,10 +37,10 @@ function getSeenCardIds(completedTricks, currentTrick, hand) {
  * Determine if the current trick winner is guaranteed to remain the winner
  * given only public information and the bot's own hand.
  */
-function isWinCertain(currentTrick, winner, trumpSuit, unseenCards) {
-  if (currentTrick.length === 3) {
-    // Bot is playing the 4th (final) card of the trick.
-    // As long as the bot doesn't overtake partner, partner wins with certainty!
+function isWinCertain(currentTrick, winner, trumpSuit, unseenCards, playerCount = 4) {
+  if (currentTrick.length === playerCount - 1) {
+    // Bot is playing the final card of the trick.
+    // As long as the bot doesn't overtake a teammate, the team wins with certainty!
     return true;
   }
 
@@ -64,10 +70,11 @@ function isWinCertain(currentTrick, winner, trumpSuit, unseenCards) {
   return true;
 }
 
-function buildUnseenDeck(seenIds) {
+function buildUnseenDeck(seenIds, playerCount = 4) {
   const unseen = [];
   for (const suit of SUITS) {
     for (const rank of RANKS) {
+      if (playerCount === 6 && rank === '2') continue;
       const card = createCard(suit, rank);
       if (!seenIds.has(card.id)) {
         unseen.push(card);
@@ -110,8 +117,12 @@ export function chooseBotMove({
   currentTrick,
   trumpSuit,
   completedTricks = [],
+  playerCount = 4,
+  difficulty = 'normal',
 }) {
-  if (!SEATS.includes(seat)) {
+  const count = playerCount === 6 ? 6 : 4;
+  const seats = getSeatsForCount(count);
+  if (!seats.includes(seat)) {
     throw new Error(`Invalid bot seat: ${seat}`);
   }
   const legalMoves = getLegalMoves(hand, currentTrick);
@@ -120,6 +131,14 @@ export function chooseBotMove({
   }
   if (legalMoves.length === 1) {
     return legalMoves[0];
+  }
+
+  // Easy difficulty: mostly low non-Tens with occasional casual plays
+  if (difficulty === 'easy') {
+    const nonTensEasy = legalMoves.filter((c) => !c.isTen);
+    const pool = nonTensEasy.length > 0 ? nonTensEasy : legalMoves;
+    const sorted = [...pool].sort((a, b) => a.value - b.value);
+    return sorted[0];
   }
 
   const nonTens = legalMoves.filter((c) => !c.isTen);
@@ -132,23 +151,31 @@ export function chooseBotMove({
   if (currentTrick.length === 0) {
     const aces = nonTens.filter((c) => c.rank === 'A');
     if (aces.length > 0) return aces[0];
+    if (difficulty === 'smart') {
+      const kings = nonTens.filter((c) => c.rank === 'K');
+      if (kings.length > 0) return kings[0];
+    }
     return getLowestNonTen(nonTens);
   }
 
   const ledSuit = currentTrick[0].card.suit;
   const canFollow = legalMoves[0].suit === ledSuit;
   const currentWinner = getTrickWinner(currentTrick, trumpSuit);
-  const partnerSeat = PARTNERS[seat];
-  const partnerWinning = currentWinner.seat === partnerSeat;
+  const myTeam = getTeamForSeat(seat, count);
+  const winnerTeam = getTeamForSeat(currentWinner.seat, count);
+  const partnerWinning = myTeam === winnerTeam;
   const trickHasTen = currentTrick.some((play) => play.card.isTen);
 
   const seenIds = getSeenCardIds(completedTricks, currentTrick, hand);
-  const unseenCards = buildUnseenDeck(seenIds);
+  const unseenCards = buildUnseenDeck(seenIds, count);
 
-  // Partner is currently winning the trick
+  // Teammate is currently winning the trick
   if (partnerWinning) {
     const tensInLegal = legalMoves.filter((c) => c.isTen);
-    if (tensInLegal.length > 0 && isWinCertain(currentTrick, currentWinner, trumpSuit, unseenCards)) {
+    if (
+      tensInLegal.length > 0 &&
+      isWinCertain(currentTrick, currentWinner, trumpSuit, unseenCards, count)
+    ) {
       return tensInLegal[0];
     }
     return getLowestNonTen(nonTens);
@@ -160,6 +187,13 @@ export function chooseBotMove({
       cardBeats(c, currentWinner.card, ledSuit, trumpSuit)
     );
     if (winningCards.length > 0) {
+      if (difficulty === 'smart') {
+        const nonTenWinners = winningCards.filter((c) => !c.isTen);
+        // Save high trumps/aces if trick is not holding a Ten and a cheaper card still wins
+        if (!trickHasTen && nonTenWinners.length > 0) {
+          return [...nonTenWinners].sort((a, b) => a.value - b.value)[0];
+        }
+      }
       return getHighestCard(winningCards);
     }
     return getLowestNonTen(nonTens);

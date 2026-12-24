@@ -7,12 +7,17 @@ import {
   parseCardId,
   getNextSeat,
   getTeamForSeat,
+  getSeatsForCount,
+  getHandSizeForCount,
+  getTotalTricksForCount,
+  getTeamMapForCount,
 } from './constants.js';
 
-export function createDeck() {
+export function createDeck(playerCount = 4) {
   const deck = [];
   for (const suit of SUITS) {
     for (const rank of RANKS) {
+      if (playerCount === 6 && rank === '2') continue;
       deck.push(createCard(suit, rank));
     }
   }
@@ -42,56 +47,75 @@ export function sortHand(cards) {
 }
 
 /**
- * Deal 52 cards evenly to the 4 seats (13 cards each) and pick a random leader.
+ * Deal cards evenly to 4 seats (52 cards, 13 each) or 6 seats (48 cards, 2s removed, 8 each).
  */
-export function dealCards(rng = Math.random) {
-  const shuffled = shuffleDeck(createDeck(), rng);
-  const hands = {
-    south: [],
-    east: [],
-    north: [],
-    west: [],
-  };
-  for (let i = 0; i < shuffled.length; i += 1) {
-    hands[SEATS[i % SEATS.length]].push(shuffled[i]);
+export function dealCards(rngOrOptions = Math.random, maybePlayerCount = 4) {
+  let rng = Math.random;
+  let playerCount = 4;
+  if (typeof rngOrOptions === 'function') {
+    rng = rngOrOptions;
+    playerCount = maybePlayerCount === 6 ? 6 : 4;
+  } else if (rngOrOptions && typeof rngOrOptions === 'object') {
+    rng = typeof rngOrOptions.rng === 'function' ? rngOrOptions.rng : Math.random;
+    playerCount = rngOrOptions.playerCount === 6 ? 6 : 4;
   }
-  for (const seat of SEATS) {
+
+  const seats = getSeatsForCount(playerCount);
+  const shuffled = shuffleDeck(createDeck(playerCount), rng);
+  const hands = {};
+  for (const seat of seats) {
+    hands[seat] = [];
+  }
+  for (let i = 0; i < shuffled.length; i += 1) {
+    hands[seats[i % seats.length]].push(shuffled[i]);
+  }
+  for (const seat of seats) {
     hands[seat] = sortHand(hands[seat]);
   }
-  const startingLeader = SEATS[Math.floor(rng() * SEATS.length)];
-  return { hands, startingLeader };
+  const startingLeader = seats[Math.floor(rng() * seats.length)];
+  return { hands, startingLeader, playerCount };
 }
 
 /**
  * Convert hands object into compact card-id arrays for serialization/replay.
  */
-export function serializeHands(hands) {
+export function serializeHands(hands, playerCount = 4) {
+  const seats = getSeatsForCount(playerCount);
   const result = {};
-  for (const seat of SEATS) {
-    result[seat] = hands[seat].map((c) => c.id);
+  for (const seat of seats) {
+    result[seat] = (hands[seat] || []).map((c) => c.id);
   }
   return result;
 }
 
 /**
- * Validate a serialized deal (4 hands x 13 unique valid cards = 52 cards total).
+ * Validate a serialized deal (4x13 = 52 cards, or 6x8 = 48 cards with no 2s).
  */
-export function validateDeal(deal) {
+export function validateDeal(deal, playerCount = 4) {
   if (!deal || typeof deal !== 'object') {
     return { valid: false, error: 'Deal must be an object' };
   }
+  const seats = getSeatsForCount(playerCount);
+  const expectedHandSize = getHandSizeForCount(playerCount);
+  const expectedTotal = seats.length * expectedHandSize;
   const seen = new Set();
   const hands = {};
-  for (const seat of SEATS) {
+  for (const seat of seats) {
     const rawHand = deal[seat];
-    if (!Array.isArray(rawHand) || rawHand.length !== 13) {
-      return { valid: false, error: `Hand for ${seat} must have exactly 13 cards` };
+    if (!Array.isArray(rawHand) || rawHand.length !== expectedHandSize) {
+      return {
+        valid: false,
+        error: `Hand for ${seat} must have exactly ${expectedHandSize} cards`,
+      };
     }
     const parsedHand = [];
     for (const cardId of rawHand) {
       const card = parseCardId(cardId);
       if (!card) {
         return { valid: false, error: `Invalid card id: ${String(cardId)}` };
+      }
+      if (playerCount === 6 && card.rank === '2') {
+        return { valid: false, error: `2s are removed in 6-player mode: ${card.id}` };
       }
       if (seen.has(card.id)) {
         return { valid: false, error: `Duplicate card in deal: ${card.id}` };
@@ -101,8 +125,8 @@ export function validateDeal(deal) {
     }
     hands[seat] = sortHand(parsedHand);
   }
-  if (seen.size !== 52) {
-    return { valid: false, error: 'Deal must contain all 52 unique cards' };
+  if (seen.size !== expectedTotal) {
+    return { valid: false, error: `Deal must contain all ${expectedTotal} unique cards` };
   }
   return { valid: true, hands };
 }
@@ -176,12 +200,39 @@ export function countTensInTrick(trick) {
 }
 
 /**
- * Determine the match winner after all 13 tricks.
+ * Extract all Ten cards from a trick (supports multiple 10s in one trick).
+ */
+export function extractTensFromTrick(trick) {
+  return trick.filter((play) => play.card && play.card.isTen).map((play) => play.card);
+}
+
+/**
+ * Derive per-team captured tricks and extracted 10s from completedTricks.
+ */
+export function deriveCapturedByTeam(completedTricks = []) {
+  const captured = {
+    A: { tricks: 0, normalCards: 0, tens: [] },
+    B: { tricks: 0, normalCards: 0, tens: [] },
+  };
+  for (const trick of completedTricks) {
+    const team = trick.winningTeam;
+    if (team !== 'A' && team !== 'B') continue;
+    const plays = Array.isArray(trick.plays) ? trick.plays : [];
+    const tens = extractTensFromTrick(plays);
+    captured[team].tricks += 1;
+    captured[team].tens.push(...tens);
+    captured[team].normalCards += Math.max(0, plays.length - tens.length);
+  }
+  return captured;
+}
+
+/**
+ * Determine the match winner after all tricks.
  * - 3 or 4 Tens wins.
- * - At 2-2, the team with 7 or more tricks wins.
+ * - At 2-2, the team with more tricks wins (7+ in 4P, 5+ in 6P).
  * - 4 Tens = Mendicot (Coat).
  */
-export function determineMatchWinner(scores) {
+export function determineMatchWinner(scores, playerCount = 4) {
   const { tensA, tensB, tricksA, tricksB } = scores;
   let winner = null;
   let isMendicot = false;
@@ -201,9 +252,15 @@ export function determineMatchWinner(scores) {
   } else if (tensB >= 3) {
     winner = 'B';
     reason = `Team B won with ${tensB} Tens to ${tensA}.`;
-  } else if (tricksA >= 7) {
+  } else if (tricksA > tricksB) {
     winner = 'A';
     reason = `Tens tied 2-2. Team A won with ${tricksA} tricks to ${tricksB}.`;
+  } else if (tricksB > tricksA) {
+    winner = 'B';
+    reason = `Tens tied 2-2. Team B won with ${tricksB} tricks to ${tricksA}.`;
+  } else if (playerCount === 6) {
+    winner = 'draw';
+    reason = `Match tied! Both teams captured 2 Tens and ${tricksA} tricks.`;
   } else {
     winner = 'B';
     reason = `Tens tied 2-2. Team B won with ${tricksB} tricks to ${tricksA}.`;
@@ -222,26 +279,32 @@ export function determineMatchWinner(scores) {
 }
 
 /**
- * Create a fresh initial game state for a match.
+ * Create a fresh initial game state for a match (4 or 6 players).
  */
-export function createInitialGameState({ hands, startingLeader, mode = 'solo', playerNames = null }) {
+export function createInitialGameState({
+  hands,
+  startingLeader,
+  mode = 'solo',
+  playerCount = 4,
+  playerNames = null,
+}) {
+  const count = playerCount === 6 ? 6 : 4;
+  const seats = getSeatsForCount(count);
+  const sortedHands = {};
+  const defaultNames = {};
+  for (const seat of seats) {
+    sortedHands[seat] = sortHand(hands[seat] || []);
+    defaultNames[seat] = seat.toUpperCase();
+  }
+
   return {
     phase: 'playing', // 'playing' | 'trick_end' | 'finished'
     mode,
-    playerNames: playerNames || {
-      south: 'South',
-      east: 'East',
-      north: 'North',
-      west: 'West',
-    },
-    initialDeal: serializeHands(hands),
+    playerCount: count,
+    playerNames: playerNames || defaultNames,
+    initialDeal: serializeHands(hands, count),
     startingLeader,
-    hands: {
-      south: sortHand(hands.south),
-      east: sortHand(hands.east),
-      north: sortHand(hands.north),
-      west: sortHand(hands.west),
-    },
+    hands: sortedHands,
     currentTurn: startingLeader,
     currentTrick: [],
     lastTrick: null,
@@ -250,6 +313,10 @@ export function createInitialGameState({ hands, startingLeader, mode = 'solo', p
     trumpJustSetInTrick: false,
     trickNumber: 1,
     completedTricks: [],
+    capturedByTeam: {
+      A: { tricks: 0, normalCards: 0, tens: [] },
+      B: { tricks: 0, normalCards: 0, tens: [] },
+    },
     scores: {
       tensA: 0,
       tensB: 0,
@@ -272,6 +339,8 @@ export function applyMove(state, seat, cardId) {
     throw new Error(`Out of turn: expected ${state.currentTurn}, got ${seat}`);
   }
 
+  const playerCount = state.playerCount === 6 ? 6 : 4;
+  const totalTricks = getTotalTricksForCount(playerCount);
   const hand = state.hands[seat];
   const card = hand.find((c) => c.id === cardId);
   if (!card) {
@@ -294,7 +363,7 @@ export function applyMove(state, seat, cardId) {
   const nextMoves = [...state.moves, { seat, cardId }];
   const nextHands = { ...state.hands, [seat]: nextHand };
 
-  if (nextTrick.length < 4) {
+  if (nextTrick.length < playerCount) {
     return {
       ...state,
       hands: nextHands,
@@ -302,15 +371,17 @@ export function applyMove(state, seat, cardId) {
       trumpSuit,
       trumpSetter: trumpJustSet ? seat : state.trumpSetter,
       trumpJustSetInTrick: trumpJustSet || state.trumpJustSetInTrick,
-      currentTurn: getNextSeat(seat),
+      currentTurn: getNextSeat(seat, playerCount),
       moves: nextMoves,
     };
   }
 
-  // Trick complete (4 cards played)
+  // Trick complete (4 or 6 cards played)
   const winner = getTrickWinner(nextTrick, trumpSuit);
-  const winningTeam = getTeamForSeat(winner.seat);
-  const tensWon = countTensInTrick(nextTrick);
+  const winningTeam = getTeamForSeat(winner.seat, playerCount);
+  const capturedTens = extractTensFromTrick(nextTrick);
+  const tensWon = capturedTens.length;
+  const normalCount = nextTrick.length - tensWon;
 
   const nextScores = {
     tensA: state.scores.tensA + (winningTeam === 'A' ? tensWon : 0),
@@ -319,22 +390,37 @@ export function applyMove(state, seat, cardId) {
     tricksB: state.scores.tricksB + (winningTeam === 'B' ? 1 : 0),
   };
 
+  const prevCaptured = state.capturedByTeam || deriveCapturedByTeam(state.completedTricks);
+  const nextCapturedByTeam = {
+    A: {
+      tricks: prevCaptured.A.tricks + (winningTeam === 'A' ? 1 : 0),
+      normalCards: prevCaptured.A.normalCards + (winningTeam === 'A' ? normalCount : 0),
+      tens: winningTeam === 'A' ? [...prevCaptured.A.tens, ...capturedTens] : [...prevCaptured.A.tens],
+    },
+    B: {
+      tricks: prevCaptured.B.tricks + (winningTeam === 'B' ? 1 : 0),
+      normalCards: prevCaptured.B.normalCards + (winningTeam === 'B' ? normalCount : 0),
+      tens: winningTeam === 'B' ? [...prevCaptured.B.tens, ...capturedTens] : [...prevCaptured.B.tens],
+    },
+  };
+
   const completedTrick = {
     trickNumber: state.trickNumber,
     plays: nextTrick,
     winner: winner.seat,
     winningTeam,
     tensWon,
+    capturedTens,
     trumpSuitAtEnd: trumpSuit,
     trumpSetHere: trumpJustSet || state.trumpJustSetInTrick,
   };
 
   const nextCompletedTricks = [...state.completedTricks, completedTrick];
-  const isMatchOver = nextCompletedTricks.length === 13;
+  const isMatchOver = nextCompletedTricks.length === totalTricks;
 
   return {
     ...state,
-    phase: isMatchOver ? 'trick_end' : 'trick_end',
+    phase: 'trick_end',
     hands: nextHands,
     currentTrick: nextTrick,
     lastTrick: completedTrick,
@@ -343,9 +429,10 @@ export function applyMove(state, seat, cardId) {
     trumpJustSetInTrick: trumpJustSet || state.trumpJustSetInTrick,
     currentTurn: winner.seat,
     completedTricks: nextCompletedTricks,
+    capturedByTeam: nextCapturedByTeam,
     scores: nextScores,
     moves: nextMoves,
-    result: isMatchOver ? determineMatchWinner(nextScores) : null,
+    result: isMatchOver ? determineMatchWinner(nextScores, playerCount) : null,
   };
 }
 
@@ -354,13 +441,15 @@ export function applyMove(state, seat, cardId) {
  */
 export function advanceAfterTrick(state) {
   if (state.phase !== 'trick_end') return state;
-  if (state.completedTricks.length >= 13) {
+  const playerCount = state.playerCount === 6 ? 6 : 4;
+  const totalTricks = getTotalTricksForCount(playerCount);
+  if (state.completedTricks.length >= totalTricks) {
     return {
       ...state,
       phase: 'finished',
       currentTrick: [],
       trumpJustSetInTrick: false,
-      result: state.result || determineMatchWinner(state.scores),
+      result: state.result || determineMatchWinner(state.scores, playerCount),
     };
   }
   return {
@@ -377,21 +466,29 @@ export function advanceAfterTrick(state) {
  * Replay an entire match from deal + startingLeader + moves list.
  * Used by the server to verify every single move and compute the authoritative result.
  */
-export function replayMatch({ deal, startingLeader, moves }) {
-  const validated = validateDeal(deal);
+export function replayMatch({ deal, startingLeader, moves, playerCount = 4 }) {
+  const count = playerCount === 6 ? 6 : 4;
+  const seats = getSeatsForCount(count);
+  const expectedMoves = count * getHandSizeForCount(count);
+
+  const validated = validateDeal(deal, count);
   if (!validated.valid) {
     return { valid: false, error: validated.error };
   }
-  if (!SEATS.includes(startingLeader)) {
+  if (!seats.includes(startingLeader)) {
     return { valid: false, error: `Invalid startingLeader: ${String(startingLeader)}` };
   }
-  if (!Array.isArray(moves) || moves.length !== 52) {
-    return { valid: false, error: 'A completed match must contain exactly 52 moves' };
+  if (!Array.isArray(moves) || moves.length !== expectedMoves) {
+    return {
+      valid: false,
+      error: `A completed match must contain exactly ${expectedMoves} moves`,
+    };
   }
 
   let state = createInitialGameState({
     hands: validated.hands,
     startingLeader,
+    playerCount: count,
   });
 
   try {
@@ -419,6 +516,6 @@ export function replayMatch({ deal, startingLeader, moves }) {
     scores: state.scores,
     trumpSuit: state.trumpSuit,
     completedTricks: state.completedTricks.length,
-    teams: TEAMS,
+    teams: getTeamMapForCount(count),
   };
 }
